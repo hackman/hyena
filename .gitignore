@@ -1,0 +1,19 @@
+# Hyena DMARC Reporting Suite - VERSION 1.0.0
+# Runtime / secret artifacts that must NOT be tracked.
+
+# Local active configuration (contains mailbox + DB passwords)
+config/hyena.ini
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+
+# Downloaded / extracted report files
+data/reports/*
+!data/reports/.gitkeep
+
+# Logs and misc
+*.log
+*.tmp

@@ -30,6 +30,7 @@ you configured in `config/hyena.ini`.
 8. [Mapping it back to Hyena](#8-mapping-it-back-to-hyena)
 9. [Timing & expectations](#9-timing--expectations)
 10. [Quick checklist](#10-quick-checklist)
+11. [References (RFCs)](#11-references-rfcs)
 
 ---
 
@@ -73,17 +74,17 @@ or separate ones.
 
 ---
 
-## 3. DMARC aggregate reports (RUA)
+## 3. DMARC aggregate reports (RUA) — RFC 7489
 
-### 3.1 Prerequisites: SPF and DKIM
+### 3.1 Prerequisites: SPF and DKIM (SPF: RFC 7208, DKIM: RFC 6376)
 
 DMARC builds on SPF and DKIM. You should already publish:
 
-- **SPF** — a TXT record on the domain, e.g.
+- **SPF** (RFC 7208) — a TXT record on the domain, e.g.
   ```dns
   example.com.            IN TXT "v=spf1 a include:_spf.google.com -all"
   ```
-- **DKIM** — a public key TXT record for each signing selector, e.g.
+- **DKIM** (RFC 6376) — a public key TXT record for each signing selector, e.g.
   ```dns
   selector1._domainkey.example.com. IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBg…"
   ```
@@ -157,7 +158,7 @@ control and host identically), you do **not** need this record.
 
 ---
 
-## 5. SMTP TLS Reporting (TLS-RPT)
+## 5. SMTP TLS Reporting (TLS-RPT) — RFC 8460
 
 TLS-RPT lets sending mail servers tell you how TLS negotiation to **your inbound
 mail servers (MX)** went — successes and failures. Hyena parses these into the
@@ -205,7 +206,7 @@ Again, keeping the mailbox on your own domain avoids this.
 TLS-RPT reports are far more valuable when you publish a TLS policy that sending
 servers must honour. Two options:
 
-### 6.1 MTA-STS
+### 6.1 MTA-STS — RFC 8461
 
 Three pieces:
 
@@ -229,7 +230,7 @@ Three pieces:
 
 3. A valid TLS certificate on the `mta-sts.example.com` web host.
 
-### 6.2 DANE (alternative/complement)
+### 6.2 DANE (alternative/complement) — RFC 7672 (SMTP DANE), RFC 6698 (TLSA)
 
 If you run DNSSEC, publish `TLSA` records for your MX hosts, e.g.:
 
@@ -331,3 +332,28 @@ Per domain you want to monitor:
 
 Once reports start landing in the mailbox, `hyena-fetch.pl` + `hyena-parse.pl`
 will populate the dashboard.
+
+---
+
+## 11. References (RFCs)
+
+The standards behind the records described above:
+
+| Technology | RFC | Title |
+|------------|-----|-------|
+| SPF | [RFC 7208](https://www.rfc-editor.org/rfc/rfc7208) | Sender Policy Framework (SPF) for Authorizing Use of Domains in Email |
+| DKIM | [RFC 6376](https://www.rfc-editor.org/rfc/rfc6376) | DomainKeys Identified Mail (DKIM) Signatures |
+| DMARC | [RFC 7489](https://www.rfc-editor.org/rfc/rfc7489) | Domain-based Message Authentication, Reporting, and Conformance (DMARC) |
+| DMARC aggregate report format | [RFC 7489 §7.2 / Appendix C](https://www.rfc-editor.org/rfc/rfc7489#section-7.2) | Aggregate (RUA) report XML schema & delivery |
+| DMARC external destinations | [RFC 7489 §7.1](https://www.rfc-editor.org/rfc/rfc7489#section-7.1) | Verifying External Destinations |
+| ARC (optional, forwarding) | [RFC 8617](https://www.rfc-editor.org/rfc/rfc8617) | The Authenticated Received Chain (ARC) Protocol |
+| TLS-RPT | [RFC 8460](https://www.rfc-editor.org/rfc/rfc8460) | SMTP TLS Reporting |
+| MTA-STS | [RFC 8461](https://www.rfc-editor.org/rfc/rfc8461) | SMTP MTA Strict Transport Security (MTA-STS) |
+| DANE for SMTP | [RFC 7672](https://www.rfc-editor.org/rfc/rfc7672) | SMTP Security via Opportunistic DNS-Based Authentication of Named Entities (DANE) TLS |
+| DANE TLSA records | [RFC 6698](https://www.rfc-editor.org/rfc/rfc6698) | The DNS-Based Authentication of Named Entities (DANE) TLSA Protocol |
+| STARTTLS for SMTP | [RFC 3207](https://www.rfc-editor.org/rfc/rfc3207) | SMTP Service Extension for Secure SMTP over TLS |
+| DNSSEC (required for DANE) | [RFC 4033](https://www.rfc-editor.org/rfc/rfc4033)–[4035](https://www.rfc-editor.org/rfc/rfc4035) | DNS Security Introduction and Requirements |
+
+> Hyena parses DMARC **aggregate** reports (RFC 7489) and TLS-RPT reports
+> (RFC 8460). DMARC **forensic/failure** reports (`ruf=`) are a separate,
+> rarely-sent format and are not consumed by Hyena.

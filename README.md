@@ -93,9 +93,10 @@ Perl 5 plus a small set of modules. Install only what your setup needs:
 
 ```sh
 # Core to all deployments
-cpanm IO::Socket::SSL DBI Archive::Zip XML::Parser
-#   (JSON::PP, MIME::Base64, IO::Uncompress::Gunzip, POSIX, Getopt::Long,
+cpanm IO::Socket::SSL DBI Archive::Zip XML::Parser JSON::XS
+#   (MIME::Base64, IO::Uncompress::Gunzip, POSIX, Getopt::Long,
 #    Digest::MD5, Time::Local are Perl core.)
+#   JSON::XS is used for fast TLS-RPT JSON parsing and state files.
 
 # Pick ONE database driver
 cpanm DBD::SQLite          # default
@@ -108,7 +109,8 @@ cpanm FCGI                 # plus the 'spawn-fcgi' system package
 
 On Debian/Ubuntu these are also available as distro packages
 (`libio-socket-ssl-perl`, `libdbi-perl`, `libdbd-sqlite3-perl`,
-`libarchive-zip-perl`, `libxml-parser-perl`, `libfcgi-perl`, `fcgiwrap`,
+`libarchive-zip-perl`, `libxml-parser-perl`, `libjson-xs-perl`,
+`libfcgi-perl`, `fcgiwrap`,
 `spawn-fcgi`).
 
 ---

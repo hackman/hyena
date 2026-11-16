@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<!-- Hyena DMARC Reporting Suite - Web Interface | VERSION 1.0.0 -->
+<!-- Copyright (C) 2025 Marian Marinov <mm@yuhu.biz> | GPLv2 - see LICENSE -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hyena &middot; DMARC Reporting</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐾</text></svg>">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="logo">🐾</span>
+        <div>
+          <h1>Hyena</h1>
+          <div class="report-switch" id="reportSwitch" role="tablist">
+            <button class="rsw active" data-mode="dmarc" role="tab">DMARC</button>
+            <span class="rsw-sep">/</span>
+            <button class="rsw" data-mode="tls" role="tab">TLS</button>
+            <span class="tagline">Reporting</span>
+          </div>
+        </div>
+      </div>
+      <select class="domain-select" id="domainSelect" title="Select domain">
+        <option value="all">All domains</option>
+      </select>
+    </div>
+    <div class="top-controls">
+      <div class="ranges" id="rangeButtons">
+        <button data-range="7" class="active">7d</button>
+        <button data-range="30">30d</button>
+        <button data-range="90">90d</button>
+        <button data-range="365">1y</button>
+      </div>
+      <button id="resetZoom" class="ghost" title="Reset zoom">Reset zoom</button>
+      <span class="version" id="versionTag">v—</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <main class="content">
+      <div id="viewDmarc">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 id="currentDomain">All domains</h2>
+          <div class="range-label" id="rangeLabel"></div>
+        </div>
+
+        <div class="notice hidden" id="rangeNotice"></div>
+
+        <div class="cards" id="summaryCards"></div>
+
+        <div class="chart-wrap">
+          <div class="legend" id="chartLegend"></div>
+          <canvas id="chart" height="320"></canvas>
+          <div class="chart-hint">Tip: drag across the chart to zoom into a date range.</div>
+          <div id="tooltip" class="tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Reports</h2>
+          <div class="range-label">Click a report for the full details</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="reportsTable">
+            <thead>
+              <tr>
+                <th data-key="date" data-type="str">Date</th>
+                <th data-key="org_name" data-type="str">Reporter</th>
+                <th data-key="domain" data-type="str">Domain</th>
+                <th data-key="policy_p" data-type="str">Policy</th>
+                <th data-key="record_count" data-type="num">Records</th>
+                <th data-key="volume" data-type="num">Volume</th>
+                <th data-key="pass_pct" data-type="num">DMARC pass</th>
+                <th data-key="report_id" data-type="str">Report ID</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Sender domains</h2>
+          <div class="range-label">Click a row to drill into that sending domain</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="senderTable">
+            <thead>
+              <tr>
+                <th data-key="sender_domain" data-type="str">Sending domain</th>
+                <th data-key="volume" data-type="num">Volume</th>
+                <th data-key="spf_pass_pct" data-type="num">SPF pass</th>
+                <th data-key="dkim_pass_pct" data-type="num">DKIM pass</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Source IPs</h2>
+          <div class="range-label">Click a row to drill into that sending IP</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="ipTable">
+            <thead>
+              <tr>
+                <th data-key="source_ip" data-type="str">Sending IP</th>
+                <th data-key="volume" data-type="num">Volume</th>
+                <th data-key="dmarc_pass_pct" data-type="num">DMARC pass</th>
+                <th data-key="spf_pass_pct" data-type="num">SPF pass</th>
+                <th data-key="spf_align_pct" data-type="num">SPF align</th>
+                <th data-key="dkim_pass_pct" data-type="num">DKIM pass</th>
+                <th data-key="dkim_align_pct" data-type="num">DKIM align</th>
+                <th data-key="date" data-type="str">Date</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
+      </div><!-- /viewDmarc -->
+
+            <div id="viewTls" class="hidden">
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="tlsCurrentDomain">All domains</h2>
+            <div class="range-label" id="tlsRangeLabel"></div>
+          </div>
+          <div class="notice hidden" id="tlsRangeNotice"></div>
+          <div class="cards" id="tlsCards"></div>
+          <div class="chart-wrap">
+            <div class="legend" id="tlsLegend"></div>
+            <canvas id="tlsChart" height="320"></canvas>
+            <div class="chart-hint">Successful vs failed TLS sessions. Drag across the chart to zoom.</div>
+            <div id="tlsTooltip" class="tooltip hidden"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>TLS reports</h2>
+            <div class="range-label">Click a report for the full details</div>
+          </div>
+          <div class="table-wrap">
+            <table class="data" id="tlsReportsTable">
+              <thead>
+                <tr>
+                  <th data-key="date" data-type="str">Date</th>
+                  <th data-key="org_name" data-type="str">Reporter</th>
+                  <th data-key="domain" data-type="str">Policy domain</th>
+                  <th data-key="policy_count" data-type="num">Policies</th>
+                  <th data-key="successful" data-type="num">Successful</th>
+                  <th data-key="failed" data-type="num">Failed</th>
+                  <th data-key="success_pct" data-type="num">Success</th>
+                  <th data-key="report_id" data-type="str">Report ID</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Policies</h2></div>
+          <div class="table-wrap">
+            <table class="data" id="tlsPoliciesTable">
+              <thead>
+                <tr>
+                  <th data-key="policy_domain" data-type="str">Policy domain</th>
+                  <th data-key="policy_type" data-type="str">Type</th>
+                  <th data-key="successful" data-type="num">Successful</th>
+                  <th data-key="failed" data-type="num">Failed</th>
+                  <th data-key="success_pct" data-type="num">Success</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Failures</h2>
+            <div class="range-label">Aggregated TLS negotiation failures</div>
+          </div>
+          <div class="table-wrap">
+            <table class="data" id="tlsFailuresTable">
+              <thead>
+                <tr>
+                  <th data-key="result_type" data-type="str">Result type</th>
+                  <th data-key="sending_mta_ip" data-type="str">Sending MTA IP</th>
+                  <th data-key="receiving_mx_hostname" data-type="str">Receiving MX</th>
+                  <th data-key="receiving_ip" data-type="str">Receiving IP</th>
+                  <th data-key="failed_sessions" data-type="num">Failed sessions</th>
+                  <th data-key="failure_reason_code" data-type="str">Reason</th>
+                  <th data-key="date" data-type="str">Date</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div><!-- /viewTls -->
+
+
+      <footer class="footer">
+        Hyena Reporting Suite &middot; <span id="footerVersion">v1.0.0</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modal overlay for single report / drill-down detail -->
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-backdrop" id="modalBackdrop"></div>
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <button class="modal-close" id="modalClose" title="Close (Esc)">&times;</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+  <script src="js/chart.js"></script>
+  <script src="js/table.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

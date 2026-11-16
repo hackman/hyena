@@ -1,0 +1,59 @@
+# =====================================================================
+# Hyena DMARC Reporting Suite - poller service (fetch + parse)
+# VERSION 1.0.0
+# Copyright (C) 2025 Marian Marinov <mm@yuhu.biz>
+# Licensed under the GNU General Public License v2 - see the LICENSE file.
+#
+# Oneshot service: fetches new DMARC reports from the configured mailboxes
+# and then parses them into the database. Triggered on a schedule by the
+# companion hyena-poller.timer unit (do NOT enable this .service directly;
+# enable the .timer instead).
+#
+# Install:
+#   sudo cp deploy/systemd/hyena-poller.* /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now hyena-poller.timer
+#
+# Adjust User/Group, paths and environment to match your deployment.
+# =====================================================================
+[Unit]
+Description=Hyena DMARC report poller (fetch + parse)
+Documentation=file:/opt/hyena/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+
+# --- Identity ---
+User=hyena
+Group=hyena
+
+# --- Paths / environment ---
+WorkingDirectory=/opt/hyena
+Environment=HYENA_CONFIG=/opt/hyena/config/hyena.ini
+Environment=PERL5LIB=/opt/hyena/lib
+# If your DBD driver lives in a user perl5 dir, extend PERL5LIB, e.g.:
+# Environment=PERL5LIB=/opt/hyena/lib:/home/hyena/perl5/lib/perl5
+
+# --- Work ---
+# 1) Pull new reports from the mailbox(es) and extract attachments.
+ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-fetch.pl --config /opt/hyena/config/hyena.ini
+# 2) Parse any newly stored reports into the database.
+ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-parse.pl --config /opt/hyena/config/hyena.ini
+
+# Give the network/mail operations room to complete.
+TimeoutStartSec=600
+
+# --- Hardening (relax if it conflicts with your layout) ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+# ProtectHome breaks a DBD installed under ~/perl5 - leave off if you use that.
+ProtectHome=read-only
+# Allow writing to the data directory only.
+ReadWritePaths=/opt/hyena/data
+
+[Install]
+# Not normally needed (the timer schedules it), but allows manual enable.
+WantedBy=multi-user.target

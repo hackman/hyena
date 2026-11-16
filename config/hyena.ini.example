@@ -1,0 +1,79 @@
+; =====================================================================
+; Hyena DMARC Reporting Suite - shared configuration
+; VERSION 1.0.0
+;
+; Copy to hyena.ini and adjust. Shared by:
+;   bin/hyena-fetch.pl   (part 1 - mailbox fetcher)
+;   bin/hyena-parse.pl   (part 2 - report parser)
+;   bin/hyena-api.pl     (part 3 - API server)
+; =====================================================================
+
+[general]
+; Where downloaded/extracted report files are stored.
+storage_dir = ./data/reports
+; Keep original archives after extraction (1) or delete them (0).
+keep_archives = 1
+; Default for deleting report e-mails from the server after a successful,
+; complete fetch (0 = keep, 1 = delete). A message is only deleted once its
+; attachment(s) have been downloaded, extracted and stored locally. This is the
+; default for every mailbox and can be overridden per [mailbox:*] section below.
+delete_after_fetch = 0
+
+[database]
+; driver: sqlite | mysql | pgsql
+driver = sqlite
+
+; --- SQLite settings ---
+dbname = ./data/hyena.db
+
+; --- MySQL / PgSQL settings (ignored for sqlite) ---
+; dbname   = hyena
+host     = localhost
+; port   = 3306        ; mysql default (pgsql default 5432)
+user     = hyena
+password = changeme
+
+; ---------------------------------------------------------------------
+; One or more mailboxes. Each is a section named [mailbox:<name>].
+; Add as many as you need.
+; ---------------------------------------------------------------------
+[mailbox:primary]
+; protocol: imap | pop3
+protocol = imap
+host     = imap.example.com
+; port: 993 (imaps) / 995 (pop3s) by default
+port     = 993
+username = dmarc@example.com
+password = changeme
+; Use SSL/TLS (1 recommended). 
+ssl      = 1
+; IMAP only: folder to scan.
+folder   = INBOX
+; Perl regex (case-insensitive) matched against the Subject header.
+; Matches both DMARC aggregate reports and SMTP TLS (TLS-RPT) reports, which
+; use similar subjects (both contain "Report Domain:" / "Report-ID:").
+subject_pattern = (dmarc|tls|report domain|aggregate report|Report-ID)
+; Delete this mailbox's messages from the server after they are fully fetched
+; (attachments downloaded, extracted and stored). Overrides [general]
+; delete_after_fetch for this mailbox. Leave unset to use the global default.
+; delete_after_fetch = 0
+
+; Example of a second mailbox using POP3:
+; [mailbox:secondary]
+; protocol = pop3
+; host     = pop.example.net
+; port     = 995
+; username = dmarc@example.net
+; password = changeme
+; ssl      = 1
+; subject_pattern = (dmarc|report domain)
+; delete_after_fetch = 0
+
+[api]
+; The API (bin/hyena-api.pl) is a CGI/FastCGI application - it is NOT a web
+; server. Run it behind nginx/apache/lighttpd via fcgiwrap (or similar) and
+; serve the web/ static files with that web server.
+;
+; Optional simple bearer token to protect the API (empty = no auth).
+; Clients must then send:  Authorization: Bearer <token>
+auth_token =

@@ -1,0 +1,54 @@
+# =====================================================================
+# Hyena DMARC Reporting Suite - API (FastCGI) service  [OPTIONAL]
+# VERSION 1.0.0
+# Copyright (C) 2025 Marian Marinov <mm@yuhu.biz>
+# Licensed under the GNU General Public License v2 - see the LICENSE file.
+#
+# Runs bin/hyena-api.pl as a long-lived FastCGI responder listening on a
+# unix socket, which nginx/apache/lighttpd can connect to. This is an
+# ALTERNATIVE to running the script through fcgiwrap per-request.
+#
+# Requires: the FCGI Perl module and spawn-fcgi.
+#   sudo apt-get install libfcgi-perl spawn-fcgi    # Debian/Ubuntu
+#
+# Install:
+#   sudo cp deploy/systemd/hyena-api.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now hyena-api.service
+#
+# nginx then proxies /api to unix:/run/hyena/hyena-api.sock (see README).
+# =====================================================================
+[Unit]
+Description=Hyena DMARC API (FastCGI)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hyena
+Group=hyena
+RuntimeDirectory=hyena
+RuntimeDirectoryMode=0755
+WorkingDirectory=/opt/hyena
+Environment=HYENA_CONFIG=/opt/hyena/config/hyena.ini
+Environment=HYENA_FASTCGI=1
+Environment=PERL5LIB=/opt/hyena/lib
+# If your DBD/FCGI modules live under ~/perl5, extend PERL5LIB accordingly:
+# Environment=PERL5LIB=/opt/hyena/lib:/home/hyena/perl5/lib/perl5
+
+# spawn-fcgi runs the responder; -n keeps it in the foreground for systemd.
+ExecStart=/usr/bin/spawn-fcgi -n -s /run/hyena/hyena-api.sock -M 0660 \
+    -- /usr/bin/perl /opt/hyena/bin/hyena-api.pl --fastcgi
+
+Restart=on-failure
+RestartSec=3
+
+# --- Hardening ---
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=read-only
+ReadWritePaths=/opt/hyena/data /run/hyena
+
+[Install]
+WantedBy=multi-user.target

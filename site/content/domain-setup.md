@@ -8,7 +8,8 @@
 > [DKIM](https://hyena.1h.cx/dns-tools.html#sec-dkim) ·
 > [DMARC](https://hyena.1h.cx/dns-tools.html#sec-dmarc) ·
 > [TLS-RPT](https://hyena.1h.cx/dns-tools.html#sec-tls) ·
-> [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta).
+> [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta) ·
+> [BIMI](https://hyena.1h.cx/dns-tools.html#sec-bimi).
 
 Hyena only *collects and displays* the reports that mailbox providers send you.
 For those reports to be generated and delivered in the first place, you must
@@ -36,11 +37,12 @@ you configured in `config/hyena.ini`.
 4. [Sending reports to a different domain (external destination)](#4-sending-reports-to-a-different-domain-external-destination)
 5. [SMTP TLS Reporting (TLS-RPT)](#5-smtp-tls-reporting-tls-rpt)
 6. [MTA-STS / DANE (what TLS-RPT reports on)](#6-mta-sts--dane-what-tls-rpt-reports-on)
-7. [Verifying your records](#7-verifying-your-records)
-8. [Mapping it back to Hyena](#8-mapping-it-back-to-hyena)
-9. [Timing & expectations](#9-timing--expectations)
-10. [Quick checklist](#10-quick-checklist)
-11. [References (RFCs)](#11-references-rfcs)
+7. [BIMI (brand logos)](#7-bimi-brand-logos)
+8. [Verifying your records](#8-verifying-your-records)
+9. [Mapping it back to Hyena](#9-mapping-it-back-to-hyena)
+10. [Timing & expectations](#10-timing--expectations)
+11. [Quick checklist](#11-quick-checklist)
+12. [References (RFCs)](#12-references-rfcs)
 
 ---
 
@@ -274,7 +276,47 @@ too.
 
 ---
 
-## 7. Verifying your records
+## 7. BIMI (brand logos)
+
+BIMI (Brand Indicators for Message Identification) lets supporting mailbox
+providers show your logo next to authenticated mail. It is **optional** and
+**requires enforced DMARC**.
+
+### 7.1 Prerequisites
+
+- **DMARC must be enforced** on the domain: `p=quarantine` or `p=reject`
+  (effectively `pct=100`). BIMI will not display under `p=none`.
+- A brand logo in **SVG Tiny Portable/Secure (SVG Tiny 1.2 "tiny-ps")** — square
+  `viewBox`, a `<title>`, no scripts, no external/raster references, hosted over
+  **HTTPS**.
+- For Gmail, Apple Mail and others to actually display it, a **Verified Mark
+  Certificate (VMC)** — or a Common Mark Certificate (CMC) — in PEM form, hosted
+  over HTTPS. VMCs are issued by specific CAs (e.g. DigiCert, Entrust) and embed
+  the logo in an `id-pe-logotype` extension.
+
+### 7.2 The BIMI record
+
+Publish a TXT record at **`<selector>._bimi.<domain>`** (the default selector is
+`default`, overridable by a `BIMI-Selector:` message header):
+
+```dns
+default._bimi.example.com. IN TXT "v=BIMI1; l=https://example.com/logo.svg; a=https://example.com/vmc.pem"
+```
+
+- `v=BIMI1` — required, first.
+- `l=` — HTTPS URL of the **SVG logo**.
+- `a=` — HTTPS URL of the **VMC/CMC** PEM (optional in the spec, but required by
+  the big providers to display the logo). A record with neither `l=` nor `a=`
+  is a valid "declination".
+
+> 🛠 **Generate it:** build a BIMI record with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-bimi), and use
+> its **Check / verify** to confirm the DNS record, the DMARC prerequisite, the
+> SVG logo, and the VMC (signature + expiration) are all in order.
+
+---
+
+## 8. Verifying your records
 
 Use `dig` (or `drill`) to confirm each record resolves:
 
@@ -301,7 +343,7 @@ version tag. Watch out for duplicate/again-published records or quoting issues.
 
 ---
 
-## 8. Mapping it back to Hyena
+## 9. Mapping it back to Hyena
 
 1. The `rua=mailto:` addresses in your DMARC and TLS-RPT records must point to a
    mailbox Hyena can read.
@@ -331,7 +373,7 @@ both kinds can arrive in the same mailbox. They appear under the **DMARC** and
 
 ---
 
-## 9. Timing & expectations
+## 10. Timing & expectations
 
 - Aggregate reports (both DMARC and TLS-RPT) are generated **once per day** by
   each receiver, for the previous UTC day. Expect a **24–48 hour** delay before
@@ -344,7 +386,7 @@ both kinds can arrive in the same mailbox. They appear under the **DMARC** and
 
 ---
 
-## 10. Quick checklist
+## 11. Quick checklist
 
 Per domain you want to monitor:
 
@@ -355,6 +397,7 @@ Per domain you want to monitor:
 - [ ] `MX` records present (for TLS-RPT to be meaningful)
 - [ ] `_smtp._tls.<domain>` TXT with `v=TLSRPTv1; rua=mailto:` pointing at the Hyena mailbox
 - [ ] (Recommended) MTA-STS policy (`_mta-sts` TXT + HTTPS policy file) or DANE
+- [ ] (Optional) BIMI: `default._bimi.<domain>` TXT with an SVG logo (and VMC) — needs enforced DMARC
 - [ ] Mailbox configured in `config/hyena.ini` and reachable over IMAP/POP3+SSL
 - [ ] Verified every record with `dig`
 
@@ -363,7 +406,7 @@ will populate the dashboard.
 
 ---
 
-## 11. References (RFCs)
+## 12. References (RFCs)
 
 The standards behind the records described above:
 
@@ -379,6 +422,7 @@ The standards behind the records described above:
 | MTA-STS | [RFC 8461](https://www.rfc-editor.org/rfc/rfc8461) | SMTP MTA Strict Transport Security (MTA-STS) |
 | DANE for SMTP | [RFC 7672](https://www.rfc-editor.org/rfc/rfc7672) | SMTP Security via Opportunistic DNS-Based Authentication of Named Entities (DANE) TLS |
 | DANE TLSA records | [RFC 6698](https://www.rfc-editor.org/rfc/rfc6698) | The DNS-Based Authentication of Named Entities (DANE) TLSA Protocol |
+| BIMI | [BIMI (IETF draft)](https://datatracker.ietf.org/doc/draft-blank-ietf-bimi/) / [VMC (draft-fetch-validation-vmc-wchuang)](https://datatracker.ietf.org/doc/draft-fetch-validation-vmc-wchuang/) | Brand Indicators for Message Identification &amp; Verified Mark Certificates |
 | STARTTLS for SMTP | [RFC 3207](https://www.rfc-editor.org/rfc/rfc3207) | SMTP Service Extension for Secure SMTP over TLS |
 | DNSSEC (required for DANE) | [RFC 4033](https://www.rfc-editor.org/rfc/rfc4033)–[4035](https://www.rfc-editor.org/rfc/rfc4035) | DNS Security Introduction and Requirements |
 

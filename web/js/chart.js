@@ -124,8 +124,11 @@
   HyenaChart.prototype.render = function () {
     const SERIES = this.series;
     const c = this.canvas, ctx = this.ctx;
+    // Use the CSS-driven display size (clientWidth/clientHeight). The canvas
+    // must have a CSS height (see style.css) - otherwise a high-DPR bitmap
+    // would make the element render hundreds of px tall on mobile.
     const cssW = c.clientWidth || 600;
-    const cssH = parseInt(c.getAttribute('height'), 10) || 320;
+    const cssH = c.clientHeight || parseInt(c.getAttribute('height'), 10) || 320;
     this.dpr = window.devicePixelRatio || 1;
     c.width = cssW * this.dpr;
     c.height = cssH * this.dpr;

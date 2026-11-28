@@ -414,9 +414,20 @@
       '<td>' + esc(r.domain) + '</td>' +
       '<td>' + policyBadge(r.policy_p) + '</td>' +
       '<td class="num">' + Number(r.record_count || 0).toLocaleString() + '</td>' +
+      '<td class="num">' + Number(r.senders || 0).toLocaleString() + '</td>' +
       '<td class="num">' + Number(r.volume || 0).toLocaleString() + '</td>' +
       '<td class="num">' + pctCell(r.pass_pct) + '</td>' +
-      '<td><code>' + esc(r.report_id) + '</code></td>';
+      '<td class="num">' + issueCell(r.spf_auth_issues) + '</td>' +
+      '<td class="num">' + issueCell(r.spf_align_issues) + '</td>' +
+      '<td class="num">' + issueCell(r.dkim_auth_issues) + '</td>' +
+      '<td class="num">' + issueCell(r.dkim_align_issues) + '</td>';
+  }
+
+  // Issue counters: green zero, yellow for 1-10, red above 10.
+  function issueCell(v) {
+    v = Number(v || 0);
+    var cls = v === 0 ? 'issue-zero' : (v <= 10 ? 'issue-warn' : 'issue-bad');
+    return '<span class="' + cls + '">' + v.toLocaleString() + '</span>';
   }
 
   function renderSenderRow(r) {
@@ -523,12 +534,12 @@
       ['Contact', rep.email],
       ['Published domain', rep.domain],
       ['Date range', (rep.date_begin_str || '') + '  →  ' + (rep.date_end_str || '')],
-      ['Report ID', rep.report_id],
+      ['Imported', rep.imported_at_str],
       ['Policy', 'p=' + (rep.policy_p || 'none') +
         (rep.policy_sp ? ', sp=' + rep.policy_sp : '') +
         ', pct=' + (rep.policy_pct == null ? '100' : rep.policy_pct)],
       ['Alignment', 'adkim=' + (rep.policy_adkim || 'r') + ', aspf=' + (rep.policy_aspf || 'r')],
-      ['Imported', rep.imported_at_str]
+      ['Report ID', rep.report_id]
     ];
     let totalVol = 0;
     for (const rec of records) totalVol += Number(rec.count || 0);

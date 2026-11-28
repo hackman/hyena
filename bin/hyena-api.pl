@@ -572,8 +572,13 @@ sub api_reports {
           r.policy_adkim  AS policy_adkim,
           r.policy_aspf   AS policy_aspf,
           COUNT(rec.id)   AS record_count,
+          COUNT(DISTINCT rec.source_ip) AS senders,
           COALESCE(SUM(rec.count),0) AS volume,
-          COALESCE(SUM(CASE WHEN LOWER(rec.spf_result)='pass' OR LOWER(rec.dkim_result)='pass' THEN rec.count ELSE 0 END),0) AS pass_volume
+          COALESCE(SUM(CASE WHEN LOWER(rec.spf_result)='pass' OR LOWER(rec.dkim_result)='pass' THEN rec.count ELSE 0 END),0) AS pass_volume,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(rec.spf_auth,''))   NOT IN ('pass','none','') THEN rec.count ELSE 0 END),0) AS spf_auth_issues,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(rec.spf_result,'')) NOT IN ('pass','none','') THEN rec.count ELSE 0 END),0) AS spf_align_issues,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(rec.dkim_auth,''))   NOT IN ('pass','none','') THEN rec.count ELSE 0 END),0) AS dkim_auth_issues,
+          COALESCE(SUM(CASE WHEN LOWER(COALESCE(rec.dkim_result,'')) NOT IN ('pass','none','') THEN rec.count ELSE 0 END),0) AS dkim_align_issues
         FROM reports r
         LEFT JOIN records rec ON rec.report_id = r.id
         $where

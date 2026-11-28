@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<!-- Hyena project website - DNS record generator | VERSION 1.0.0 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hyena — DNS record generator (SPF, DKIM, DMARC, TLS-RPT, MTA-STS)</title>
+  <meta name="description" content="Generate SPF, DKIM, DMARC, SMTP TLS reporting (TLS-RPT) and MTA-STS DNS records with an easy form. Dark theme.">
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/tools.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐾</text></svg>">
+</head>
+<body>
+  <nav class="nav">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><span class="logo">🐾</span><span class="name">Hyena</span></a>
+      <button class="nav-toggle" aria-label="Menu">☰</button>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="overview.html">Overview</a>
+        <a href="install.html">Install</a>
+        <a href="domain-setup.html">Domain setup</a>
+        <a href="dns-tools.html" class="active">DNS tools</a>
+        <a class="gh" href="https://github.com/hackman/hyena" target="_blank" rel="noopener" aria-label="GitHub repository"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="tools-head">
+    <div class="container">
+      <h1>DNS record generator</h1>
+      <p>Build <strong>SPF</strong>, <strong>DKIM</strong>, <strong>DMARC</strong>,
+        <strong>TLS-RPT</strong> and <strong>MTA-STS</strong> records with simple forms
+        (DKIM key pairs are generated in your browser). Fill in the options, copy each
+        record, or add them to the combined zone snippet at the top.</p>
+    </div>
+  </header>
+
+  <div class="tools-wrap">
+
+    <!-- ===================== Combined output ===================== -->
+    <section class="gen-card combined-card">
+      <div class="field">
+        <label class="lbl" for="g-domain">Domain <span class="sub">— used by every record below</span></label>
+        <input type="text" id="g-domain" placeholder="example.com" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="out" id="combined-out" style="display:none">
+        <div class="out-head">
+          <span class="t">Combined zone records</span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#combined">Copy all</button>
+            <button class="mini-btn" id="clear-combined">Clear</button>
+          </div>
+        </div>
+        <textarea id="combined" class="out-area combined-area" readonly></textarea>
+      </div>
+
+      <div class="field" style="margin-top:16px">
+        <button class="mini-btn accent" id="verify-btn" type="button">Check / verify published records</button>
+        <div class="note" style="margin-top:6px">Runs live DNS &amp; HTTPS checks for the domain above (SPF, DKIM, DMARC, TLS-RPT, MTA-STS).</div>
+      </div>
+    </section>
+
+    <!-- ===================== SPF ===================== -->
+    <section class="gen-card" id="sec-spf" data-type="SPF">
+      <span class="rfc">RFC 7208</span>
+      <h2>SPF</h2>
+      <p class="hint">Authorises which hosts may send mail for your domain. Published as a TXT record on the domain apex.</p>
+
+      <div class="field">
+        <label class="lbl">Authorised senders</label>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" id="spf-a"> a <span class="sub">(the domain's A/AAAA)</span></label>
+          <label class="chip"><input type="checkbox" id="spf-mx"> mx <span class="sub">(the domain's MX)</span></label>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="spf-ip4">IPv4 <span class="sub">(ip4: — one per line/comma)</span></label>
+          <textarea class="in" id="spf-ip4" placeholder="203.0.113.0/24&#10;198.51.100.7"></textarea>
+        </div>
+        <div class="field">
+          <label class="lbl" for="spf-ip6">IPv6 <span class="sub">(ip6:)</span></label>
+          <textarea class="in" id="spf-ip6" placeholder="2001:db8::/32"></textarea>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Common providers <span class="sub">(tick to add the include, untick to remove)</span></label>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" class="spf-provider" value="_spf.google.com"> Google Workspace</label>
+          <label class="chip"><input type="checkbox" class="spf-provider" value="spf.protection.outlook.com"> Microsoft 365</label>
+          <label class="chip"><input type="checkbox" class="spf-provider" value="shops.shopify.com"> Shopify</label>
+          <label class="chip"><input type="checkbox" class="spf-provider" value="_spf.wix.com"> Wix</label>
+          <label class="chip"><input type="checkbox" class="spf-provider" value="spf.zoho.com zcsend.net"> Zoho Mail</label>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="spf-include">Includes <span class="sub">(include: — e.g. a provider's SPF)</span></label>
+        <textarea class="in" id="spf-include" placeholder="_spf.google.com&#10;spf.protection.outlook.com"></textarea>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label class="lbl" for="spf-all">Policy for everything else</label>
+          <select id="spf-all">
+            <option value="-all">-all — Fail (reject, recommended)</option>
+            <option value="~all">~all — SoftFail (mark)</option>
+            <option value="?all">?all — Neutral</option>
+            <option value="+all">+all — Pass (NOT recommended)</option>
+            <option value="redirect">redirect= — delegate to another domain</option>
+          </select>
+        </div>
+        <div class="field" id="spf-redirect-field" style="display:none">
+          <label class="lbl" for="spf-redirect">Redirect to domain</label>
+          <input type="text" id="spf-redirect" placeholder="_spf.example.net" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="note" id="spf-lookups">DNS lookups used: 0 / 10</div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Resulting record</span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#spf-out">Copy</button>
+          </div>
+        </div>
+        <textarea id="spf-out" class="out-area" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== DKIM ===================== -->
+    <section class="gen-card" id="sec-dkim" data-type="DKIM">
+      <span class="rfc">RFC 6376</span>
+      <h2>DKIM</h2>
+      <p class="hint">Public key published at <code>&lt;selector&gt;._domainkey.&lt;domain&gt;</code>; the matching private key signs your outbound mail.</p>
+
+      <div class="warn-box">
+        <strong>⚠ Generating keys in the browser is insecure.</strong>
+        The key pair is created locally with the Web&nbsp;Crypto API and never leaves your browser,
+        but a browser is <em>not</em> a safe place to create production signing keys (extensions,
+        memory scraping, no HSM, etc.). For production, generate the key on your mail server:
+        <pre><code>openssl genrsa -out dkim.private 2048
+openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pre>
+        Use this generator for testing or convenience only, and rotate any key that was created here.
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="dkim-selector">Selector</label>
+          <input type="text" id="dkim-selector" value="default" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="lbl" for="dkim-keytype">Key type</label>
+          <select id="dkim-keytype">
+            <option value="rsa2048">RSA 2048 (recommended)</option>
+            <option value="rsa1024">RSA 1024 (legacy)</option>
+            <option value="ed25519">Ed25519 (modern browsers)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Options</label>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" id="dkim-h"> h=sha256 <span class="sub">(restrict hash)</span></label>
+          <label class="chip"><input type="checkbox" id="dkim-t-y"> t=y <span class="sub">(testing)</span></label>
+          <label class="chip"><input type="checkbox" id="dkim-t-s"> t=s <span class="sub">(no subdomains)</span></label>
+          <label class="chip"><input type="checkbox" id="dkim-s-email"> s=email <span class="sub">(email service only)</span></label>
+        </div>
+      </div>
+
+      <div class="field">
+        <button class="mini-btn accent" id="dkim-gen" type="button">Generate key pair</button>
+        <span class="note" id="dkim-status" style="margin-left:10px"></span>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">DNS TXT record (public key)</span>
+          <div class="btns"><button class="mini-btn copy-btn" data-target="#dkim-out">Copy</button></div>
+        </div>
+        <textarea id="dkim-out" class="out-area" readonly placeholder="Generate a key pair to produce the record."></textarea>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Private key — keep secret, install on your MTA</span>
+          <div class="btns"><button class="mini-btn copy-btn" data-target="#dkim-priv">Copy</button></div>
+        </div>
+        <textarea id="dkim-priv" class="out-area" readonly placeholder="The private key appears here after generation. Never publish it in DNS."></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== DMARC ===================== -->
+    <section class="gen-card" id="sec-dmarc" data-type="DMARC">
+      <span class="rfc">RFC 7489</span>
+      <h2>DMARC</h2>
+      <p class="hint">Policy &amp; reporting, published at <code>_dmarc.&lt;domain&gt;</code>. Aggregate reports (<code>rua</code>) are what Hyena ingests.</p>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="dmarc-p">Policy <span class="sub">(p)</span></label>
+          <select id="dmarc-p">
+            <option value="none">none — monitor only</option>
+            <option value="quarantine">quarantine</option>
+            <option value="reject">reject</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="dmarc-sp">Subdomain policy <span class="sub">(sp, optional)</span></label>
+          <select id="dmarc-sp">
+            <option value="">(inherit from p)</option>
+            <option value="none">none</option>
+            <option value="quarantine">quarantine</option>
+            <option value="reject">reject</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="dmarc-rua">Aggregate report addresses <span class="sub">(rua — comma separated, mailto: added automatically)</span></label>
+        <input type="text" id="dmarc-rua" placeholder="dmarc@reports.example.com" autocomplete="off">
+        <div class="err" id="dmarc-rua-err"></div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="dmarc-ruf">Forensic report addresses <span class="sub">(ruf, optional)</span></label>
+        <input type="text" id="dmarc-ruf" placeholder="forensics@example.com" autocomplete="off">
+        <div class="err" id="dmarc-ruf-err"></div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="dmarc-adkim">DKIM alignment <span class="sub">(adkim)</span></label>
+          <select id="dmarc-adkim"><option value="r">relaxed (r)</option><option value="s">strict (s)</option></select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="dmarc-aspf">SPF alignment <span class="sub">(aspf)</span></label>
+          <select id="dmarc-aspf"><option value="r">relaxed (r)</option><option value="s">strict (s)</option></select>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="dmarc-pct">Percentage <span class="sub">(pct, 0–100)</span></label>
+          <input type="number" id="dmarc-pct" min="0" max="100" placeholder="100">
+        </div>
+        <div class="field">
+          <label class="lbl" for="dmarc-ri">Report interval <span class="sub">(ri, seconds)</span></label>
+          <input type="number" id="dmarc-ri" min="0" placeholder="86400">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl">Failure reporting options <span class="sub">(fo)</span></label>
+        <div class="chips">
+          <label class="chip"><input type="checkbox" id="dmarc-fo-1"> 1 <span class="sub">any failure</span></label>
+          <label class="chip"><input type="checkbox" id="dmarc-fo-d"> d <span class="sub">DKIM fail</span></label>
+          <label class="chip"><input type="checkbox" id="dmarc-fo-s"> s <span class="sub">SPF fail</span></label>
+          <label class="chip"><input type="checkbox" id="dmarc-fo-0"> 0 <span class="sub">both fail (default)</span></label>
+        </div>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Resulting record</span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#dmarc-out">Copy</button>
+          </div>
+        </div>
+        <textarea id="dmarc-out" class="out-area" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== TLS-RPT ===================== -->
+    <section class="gen-card" id="sec-tls" data-type="TLS-RPT">
+      <span class="rfc">RFC 8460</span>
+      <h2>TLS-RPT</h2>
+      <p class="hint">SMTP TLS reporting, published at <code>_smtp._tls.&lt;domain&gt;</code>. Hyena reads the <code>mailto:</code> reports.</p>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="tls-mailto">Report email(s) <span class="sub">(mailto: — comma separated)</span></label>
+          <input type="text" id="tls-mailto" placeholder="tlsrpt@reports.example.com" autocomplete="off">
+          <div class="err" id="tls-mailto-err"></div>
+        </div>
+        <div class="field">
+          <label class="lbl" for="tls-https">Report HTTPS endpoint(s) <span class="sub">(optional)</span></label>
+          <input type="text" id="tls-https" placeholder="https://tls.example.com/report" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Resulting record</span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#tls-out">Copy</button>
+          </div>
+        </div>
+        <textarea id="tls-out" class="out-area" readonly></textarea>
+      </div>
+    </section>
+
+    <!-- ===================== MTA-STS ===================== -->
+    <section class="gen-card" id="sec-mta" data-type="MTA-STS">
+      <span class="rfc">RFC 8461</span>
+      <h2>MTA-STS</h2>
+      <p class="hint">Enforced TLS for inbound mail. Needs a DNS TXT record at <code>_mta-sts.&lt;domain&gt;</code> <em>and</em> a policy file served over HTTPS.</p>
+
+      <div class="row">
+        <div class="field" style="flex:2 1 240px">
+          <label class="lbl" for="mta-id">Policy id <span class="sub">(bump when you change the policy)</span></label>
+          <input type="text" id="mta-id" placeholder="20240101T000000" autocomplete="off">
+        </div>
+        <div class="field" style="flex:0 0 auto; align-self:end">
+          <button class="mini-btn" id="mta-id-gen" type="button">Generate id</button>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="mta-mode">Mode</label>
+          <select id="mta-mode">
+            <option value="enforce">enforce</option>
+            <option value="testing">testing</option>
+            <option value="none">none</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="mta-maxage">max_age <span class="sub">(seconds)</span></label>
+          <input type="number" id="mta-maxage" min="0" placeholder="604800" value="604800">
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="mta-mx">MX host(s) <span class="sub">(one per line; wildcards like <code>*.example.com</code> allowed)</span></label>
+        <textarea class="in" id="mta-mx" placeholder="mx1.example.com&#10;mx2.example.com"></textarea>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">DNS TXT record</span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#mta-out">Copy</button>
+          </div>
+        </div>
+        <textarea id="mta-out" class="out-area" readonly></textarea>
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Policy file — <code>/.well-known/mta-sts.txt</code></span>
+          <div class="btns">
+            <button class="mini-btn copy-btn" data-target="#mta-policy">Copy</button>
+          </div>
+        </div>
+        <textarea id="mta-policy" class="out-area" readonly></textarea>
+        <p class="note">Host this at <code id="mta-policy-url">https://mta-sts.example.com/.well-known/mta-sts.txt</code> with a valid TLS certificate.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><span class="logo" style="font-size:18px">🐾</span> <strong>Hyena</strong></div>
+      <div class="muted">© 2025 Marian Marinov · GPLv2 ·
+        <a href="index.html">Home</a> · <a href="domain-setup.html">Domain setup</a> ·
+        <a class="gh" href="https://github.com/hackman/hyena" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></div>
+    </div>
+  </footer>
+
+  <!-- Validation results modal -->
+  <div class="vmodal hidden" id="verifyModal" aria-hidden="true">
+    <div class="vmodal-backdrop" id="verifyBackdrop"></div>
+    <div class="vmodal-box" role="dialog" aria-modal="true">
+      <button class="vmodal-close" id="verifyClose" aria-label="Close">&times;</button>
+      <h2 class="vmodal-title">Record validation</h2>
+      <div class="note" id="verify-status"></div>
+      <div id="verify-results" class="verify-results"></div>
+    </div>
+  </div>
+
+  <script src="js/site.js"></script>
+  <script src="js/validate.js"></script>
+  <script src="js/dns-tools.js"></script>
+</body>
+</html>

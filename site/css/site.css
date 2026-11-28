@@ -1,0 +1,241 @@
+/* Hyena project website - VERSION 1.0.0 | dark theme */
+:root {
+  --bg: #0d1117;
+  --bg-2: #0f1620;
+  --panel: #161c24;
+  --panel-2: #1c2330;
+  --border: #2a3441;
+  --text: #e6edf3;
+  --muted: #94a3b4;
+  --accent: #f6a609;
+  --accent-2: #ffc759;
+  --green: #3fb950;
+  --red: #f85149;
+  --blue: #58a6ff;
+  --purple: #bc8cff;
+  --radius: 14px;
+  --maxw: 1120px;
+  --paw-bg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22360%22%20height%3D%22624%22%20viewBox%3D%220%200%20360%20624%22%3E%3Cdefs%3E%3Cfilter%20id%3D%22b%22%20x%3D%22-60%25%22%20y%3D%22-60%25%22%20width%3D%22220%25%22%20height%3D%22220%25%22%3E%3CfeGaussianBlur%20stdDeviation%3D%223.5%22%2F%3E%3C%2Ffilter%3E%3C%2Fdefs%3E%3Cg%20fill%3D%22%23f6a609%22%3E%3Cg%20transform%3D%22translate(30.0%2C52.0)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150.0%2C52.0)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(270.0%2C52.0)%20rotate(45)%22%20opacity%3D%220.2%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(90.0%2C155.9)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(210.0%2C155.9)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(330.0%2C155.9)%20rotate(45)%22%20opacity%3D%220.3%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(30.0%2C259.8)%20rotate(45)%22%20opacity%3D%220.2%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150.0%2C259.8)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(270.0%2C259.8)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(90.0%2C363.8)%20rotate(45)%22%20opacity%3D%220.2%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(210.0%2C363.8)%20rotate(45)%22%20opacity%3D%220.2%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(330.0%2C363.8)%20rotate(45)%22%20opacity%3D%220.3%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(30.0%2C467.7)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(150.0%2C467.7)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(270.0%2C467.7)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(90.0%2C571.6)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(210.0%2C571.6)%20rotate(45)%22%20opacity%3D%220.1%22%20filter%3D%22url(%23b)%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3Cg%20transform%3D%22translate(330.0%2C571.6)%20rotate(45)%22%20opacity%3D%220.1%22%3E%3Cellipse%20cx%3D%220%22%20cy%3D%2210%22%20rx%3D%2213%22%20ry%3D%2210%22%2F%3E%3Cellipse%20cx%3D%22-15%22%20cy%3D%22-8%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3Cellipse%20cx%3D%22-5%22%20cy%3D%22-16%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%226%22%20cy%3D%22-15%22%20rx%3D%225.5%22%20ry%3D%228.5%22%2F%3E%3Cellipse%20cx%3D%2215%22%20cy%3D%22-7%22%20rx%3D%225.5%22%20ry%3D%228%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 80px; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  line-height: 1.65; font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--accent-2); text-decoration: none; }
+a:hover { text-decoration: underline; }
+.container { max-width: var(--maxw); margin: 0 auto; padding: 0 22px; }
+.muted { color: var(--muted); }
+
+/* Background glow */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vw 40vh at 75% -5%, rgba(246,166,9,.10), transparent 60%),
+    radial-gradient(50vw 40vh at 10% 0%, rgba(88,166,255,.08), transparent 60%);
+}
+
+/* Nav */
+.nav {
+  position: sticky; top: 0; z-index: 50;
+  backdrop-filter: blur(10px);
+  background: rgba(13,17,23,.78);
+  border-bottom: 1px solid var(--border);
+}
+.nav-inner { max-width: var(--maxw); margin: 0 auto; padding: 12px 22px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .3px; color: var(--text); }
+.brand .logo { font-size: 24px; filter: drop-shadow(0 0 8px rgba(246,166,9,.45)); }
+.brand .name { font-size: 18px; color: var(--accent-2); }
+.nav-links { display: flex; align-items: center; gap: 22px; }
+.nav-links a { color: var(--muted); font-size: 15px; font-weight: 600; }
+.nav-links a:hover, .nav-links a.active { color: var(--text); text-decoration: none; }
+.nav-links a.gh { display: inline-flex; align-items: center; gap: 7px; }
+.nav-links a.gh svg { display: block; }
+.footer a.gh, .btn .gh-ico { display: inline-flex; align-items: center; gap: 7px; }
+.btn svg, .footer a svg { display: block; }
+.nav-toggle { display: none; background: none; border: 1px solid var(--border); color: var(--text);
+  border-radius: 8px; padding: 6px 10px; font-size: 18px; cursor: pointer; }
+
+/* Hero */
+.hero { padding: 92px 0 60px; text-align: center; position: relative; overflow: hidden;
+  border-bottom: 1px solid var(--accent); box-shadow: 0 10px 12px -3px rgba(246,166,9,.35); }
+.hero::before {
+  content: ""; position: absolute; inset: -8px; z-index: 0; pointer-events: none;
+  background-image: var(--paw-bg); background-size: 360px 624px; background-repeat: repeat;
+}
+.hero .container { position: relative; z-index: 1; }
+.badge-pill {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px;
+  background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+  padding: 6px 14px; border-radius: 999px; font-size: 13px; font-weight: 600;
+}
+.badge-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+.hero h1 { font-size: clamp(34px, 6vw, 58px); line-height: 1.05; margin: 0 0 18px; letter-spacing: -1px; }
+.hero h1 .grad { background: linear-gradient(100deg, var(--accent), var(--accent-2) 60%, var(--blue));
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: clamp(17px, 2.2vw, 21px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+.cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+/* Hero domain-check form */
+.hero-check { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; max-width: 560px; margin: 4px auto 8px; }
+.hero-check input {
+  flex: 1 1 260px; min-width: 0; background: var(--panel); color: var(--text);
+  border: 1px solid var(--border); border-radius: 11px; padding: 12px 15px; font-size: 16px; font-family: inherit;
+}
+.hero-check input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(246,166,9,.15); }
+.hero-check .btn { flex: 0 0 auto; }
+.hero-check-note { color: var(--muted); font-size: 13px; margin: 0 auto 26px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 13px 22px; border-radius: 11px; font-weight: 700; font-size: 15px;
+  border: 1px solid var(--border); transition: transform .08s ease, border-color .2s, background .2s;
+}
+.btn:hover { text-decoration: none; transform: translateY(-1px); }
+.btn.primary { background: linear-gradient(180deg, var(--accent-2), var(--accent)); color: #241704; border-color: transparent; }
+.btn.primary:hover { box-shadow: 0 8px 26px rgba(246,166,9,.3); }
+.btn.ghost { background: var(--panel); color: var(--text); }
+.btn.ghost:hover { border-color: var(--accent); }
+
+/* Sections */
+.section { padding: 56px 0; }
+.section h2 { font-size: clamp(26px, 4vw, 36px); text-align: center; margin: 0 0 10px; letter-spacing: -.5px; }
+.section .sub { text-align: center; color: var(--muted); max-width: 680px; margin: 0 auto 40px; }
+.eyebrow { text-align: center; color: var(--accent); font-weight: 800; letter-spacing: 2px;
+  text-transform: uppercase; font-size: 12px; margin-bottom: 10px; }
+
+/* Feature grid */
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.card {
+  background: linear-gradient(180deg, var(--panel), var(--bg-2));
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 24px;
+  transition: transform .12s ease, border-color .2s;
+}
+.card:hover { transform: translateY(-3px); border-color: #3a4756; }
+.card .ico { font-size: 26px; margin-bottom: 12px; }
+.card h3 { margin: 0 0 8px; font-size: 18px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+
+/* Screenshots */
+.shots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.shot { margin: 0; }
+.shot-frame {
+  position: relative; aspect-ratio: 16 / 10; border-radius: 12px; overflow: hidden;
+  border: 1px solid var(--border);
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,.015) 0 12px, transparent 12px 24px),
+    linear-gradient(180deg, var(--panel-2), var(--bg-2));
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4);
+}
+.shot-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.shot-ph { text-align: center; color: var(--muted); padding: 16px; z-index: 0; }
+.shot-ph .n { display: inline-flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px dashed var(--border);
+  color: var(--accent); font-weight: 800; margin-bottom: 10px; }
+.shot-ph .t { font-weight: 700; color: var(--text); }
+.shot-ph .h { font-size: 13px; }
+.shot figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 12px; }
+.shots img { cursor: zoom-in; }
+
+/* Fullscreen image lightbox */
+.lightbox {
+  position: fixed; inset: 0; z-index: 200; display: none;
+  align-items: center; justify-content: center; padding: 2vmin;
+  background: rgba(5,8,12,.93); backdrop-filter: blur(5px);
+}
+.lightbox.open { display: flex; }
+.lightbox img {
+  max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain;
+  border-radius: 10px; box-shadow: 0 24px 80px rgba(0,0,0,.75); cursor: default;
+}
+.lightbox-close {
+  position: fixed; top: 18px; right: 24px; z-index: 201;
+  background: rgba(22,28,36,.7); color: var(--text); border: 1px solid var(--border);
+  width: 44px; height: 44px; border-radius: 50%; font-size: 26px; line-height: 1;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+}
+.lightbox-close:hover { border-color: var(--accent); color: var(--accent-2); }
+
+/* Steps / code */
+.steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+.code-card { background: #0b0f14; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.code-card .bar { display: flex; gap: 7px; padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.code-card .bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; }
+.code-card .bar i:nth-child(1){ background:#ff5f57;} .code-card .bar i:nth-child(2){ background:#febc2e;} .code-card .bar i:nth-child(3){ background:#28c840;}
+.code-card pre { margin: 0; padding: 16px 18px; overflow-x: auto; }
+pre, code { font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace; }
+.code-card code { color: #cbd5e1; font-size: 13.5px; line-height: 1.7; }
+.tok-c { color: var(--muted); } .tok-k { color: var(--accent-2); } .tok-s { color: var(--green); }
+
+/* Footer */
+/* Code-block copy buttons (added by JS on every page) */
+.pre-wrap { position: relative; }
+.pre-copy {
+  position: absolute; top: 8px; right: 8px; z-index: 3;
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(22,28,36,.9); color: var(--muted);
+  border: 1px solid var(--border); border-radius: 7px;
+  padding: 5px 9px; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit;
+  opacity: 0; transition: opacity .15s;
+}
+.pre-wrap:hover .pre-copy, .pre-copy:focus { opacity: 1; }
+.pre-copy:hover { color: var(--text); border-color: var(--accent); }
+.pre-copy.copied { color: var(--green); border-color: var(--green); }
+.pre-copy svg { display: block; }
+
+.footer { border-top: 1px solid var(--border); padding: 40px 0; margin-top: 40px; color: var(--muted); }
+.footer-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+.footer a { color: var(--muted); }
+.footer a:hover { color: var(--text); }
+
+/* ------- Documentation pages ------- */
+.doc-wrap { max-width: var(--maxw); margin: 0 auto; padding: 36px 22px 60px;
+  display: grid; grid-template-columns: 240px 1fr; gap: 40px; align-items: start; }
+.doc-side { position: sticky; top: 80px; }
+.doc-side h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin: 0 0 12px; }
+.doc-side a { display: block; color: var(--muted); padding: 7px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; }
+.doc-side a:hover { color: var(--text); background: var(--panel); text-decoration: none; }
+.doc-side a.active { color: var(--accent-2); background: var(--panel); box-shadow: inset 3px 0 0 var(--accent); }
+.doc-content { min-width: 0; }
+.doc-content h1 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 8px; }
+.doc-content h2 { font-size: 25px; margin: 38px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 80px; }
+.doc-content h3 { font-size: 19px; margin: 26px 0 10px; scroll-margin-top: 80px; }
+.doc-content h4 { font-size: 16px; margin: 20px 0 8px; color: var(--accent-2); }
+.doc-content p { color: #cdd7e1; }
+.doc-content ul, .doc-content ol { color: #cdd7e1; padding-left: 22px; }
+.doc-content li { margin: 5px 0; }
+.doc-content a { color: var(--accent-2); }
+.doc-content code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
+  padding: 1px 6px; font-size: 13.5px; color: #ffd79a; }
+.doc-content pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 10px;
+  padding: 15px 16px; overflow-x: auto; }
+.doc-content pre code { background: none; border: none; padding: 0; color: #cbd5e1; font-size: 13.5px; line-height: 1.6; }
+.doc-content blockquote { margin: 16px 0; padding: 10px 16px; border-left: 3px solid var(--accent);
+  background: rgba(246,166,9,.07); border-radius: 0 8px 8px 0; color: #d7e0ea; }
+.doc-content blockquote p { margin: 6px 0; }
+.doc-content hr { border: none; border-top: 1px solid var(--border); margin: 30px 0; }
+.doc-content .table-wrap { overflow-x: auto; margin: 16px 0; }
+.doc-content table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+.doc-content th, .doc-content td { border: 1px solid var(--border); padding: 9px 12px; text-align: left; vertical-align: top; }
+.doc-content thead th { background: var(--panel-2); color: var(--text); }
+.doc-content tbody tr:nth-child(even) { background: rgba(255,255,255,.02); }
+.doc-content label.task { display: inline-flex; align-items: center; gap: 8px; }
+.doc-content label.task input { accent-color: var(--accent); }
+.doc-loading { color: var(--muted); padding: 40px 0; }
+
+@media (max-width: 900px) {
+  .grid, .shots, .steps { grid-template-columns: 1fr; }
+  .doc-wrap { grid-template-columns: 1fr; }
+  .doc-side { position: static; }
+  .nav-links { position: absolute; top: 58px; right: 12px; left: 12px; flex-direction: column;
+    align-items: stretch; gap: 4px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; display: none; }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 10px 12px; border-radius: 8px; }
+  .nav-toggle { display: inline-block; }
+}

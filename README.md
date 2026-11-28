@@ -1,8 +1,18 @@
 # 🐾 Hyena — DMARC Reporting Suite
 
-Hyena is a self-contained **DMARC and TLS aggregate-report pipeline** written in 
-Perl that turns the XML reports mailbox providers send you into an interactive 
-dashboard.
+> **Website &amp; documentation:** https://hyena.1h.cx
+
+I wanted to have one tool that assists with 3 things at the same time:
+1. Setup proper SPF, DMARC, DKIM and MTA-STS
+2. Check the above configuration, to verify that there are no issues. (Still a TODO)
+3. Ongoing maintenance by pulling the reports sent by other mailproviders and
+identifying possible issues.
+
+Hyena it self is a self-contained **DMARC and TLS aggregate-report pipeline** 
+that ties to answer the above 3 requirements, while focusing mostly on the reporting.
+It is written in Perl that turns the XML reports mailbox providers send you into an 
+interactive dashboard. The choice for Perl is no coicendance, since it is one of 
+the best programing languages for working with text.
 
 It is split into 4 distinct parts, that allow for scalable use of the application.
 The fetcher, parser and API share the same config.
@@ -122,6 +132,12 @@ On Debian/Ubuntu these are also available as distro packages
 >
 > For the **DNS/domain records** that make receivers send you DMARC and TLS-RPT
 > reports in the first place, see **[DOMAIN_SETUP.md](DOMAIN_SETUP.md)**.
+>
+> 🛠 Build the records with the **[DNS record generator](https://hyena.1h.cx/dns-tools.html)**:
+> [SPF](https://hyena.1h.cx/dns-tools.html#sec-spf) ·
+> [DMARC](https://hyena.1h.cx/dns-tools.html#sec-dmarc) ·
+> [TLS-RPT](https://hyena.1h.cx/dns-tools.html#sec-tls) ·
+> [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta).
 
 ```sh
 git clone <your-repo> hyena && cd hyena

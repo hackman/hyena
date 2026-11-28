@@ -2,6 +2,16 @@
 
 **VERSION 1.0.0**
 
+> Website &amp; documentation: **https://hyena.1h.cx**
+>
+> 🛠 For the DNS records that make receivers send you reports, use the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html)
+> ([SPF](https://hyena.1h.cx/dns-tools.html#sec-spf) ·
+> [DMARC](https://hyena.1h.cx/dns-tools.html#sec-dmarc) ·
+> [TLS-RPT](https://hyena.1h.cx/dns-tools.html#sec-tls) ·
+> [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta)) and see
+> [DOMAIN_SETUP.md](DOMAIN_SETUP.md).
+
 This guide walks through installing the Hyena DMARC Reporting Suite from scratch
 on a Linux server, from dependencies to a running dashboard. For a feature
 overview and reference material, see [README.md](README.md).

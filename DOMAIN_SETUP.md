@@ -1,5 +1,15 @@
 # Hyena — Domain / DNS Setup for DMARC and TLS-RPT
 
+> **Website &amp; documentation:** https://hyena.1h.cx
+>
+> 🛠 **Prefer a form?** Generate every record on this page with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html) —
+> [SPF](https://hyena.1h.cx/dns-tools.html#sec-spf) ·
+> [DKIM](https://hyena.1h.cx/dns-tools.html#sec-dkim) ·
+> [DMARC](https://hyena.1h.cx/dns-tools.html#sec-dmarc) ·
+> [TLS-RPT](https://hyena.1h.cx/dns-tools.html#sec-tls) ·
+> [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta).
+
 Hyena only *collects and displays* the reports that mailbox providers send you.
 For those reports to be generated and delivered in the first place, you must
 publish the right DNS records on each domain you want to monitor and point the
@@ -89,8 +99,17 @@ DMARC builds on SPF and DKIM. You should already publish:
   selector1._domainkey.example.com. IN TXT "v=DKIM1; k=rsa; p=MIIBIjANBg…"
   ```
 
+  > 🛠 **Generate it:** create a DKIM key pair and record with the
+  > [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-dkim)
+  > (note: generating keys in a browser is for testing/convenience — prefer
+  > `openssl` on your mail server for production).
+
 Aggregate reports are produced even without SPF/DKIM, but the data is only
 meaningful once your legitimate mail is authenticated and aligned.
+
+> 🛠 **Generate it:** build an SPF record with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-spf)
+> (includes one-click Google Workspace / Microsoft 365 presets).
 
 ### 3.2 The DMARC record
 
@@ -99,6 +118,9 @@ Publish a TXT record at **`_dmarc.example.com`**:
 ```dns
 _dmarc.example.com. IN TXT "v=DMARC1; p=none; rua=mailto:dmarc@reports.example.com; fo=1; ri=86400; adkim=r; aspf=r"
 ```
+
+> 🛠 **Generate it:** build a DMARC record with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-dmarc).
 
 Key tags:
 
@@ -180,6 +202,9 @@ Publish a TXT record at **`_smtp._tls.example.com`**:
 _smtp._tls.example.com. IN TXT "v=TLSRPTv1; rua=mailto:tlsrpt@reports.example.com"
 ```
 
+> 🛠 **Generate it:** build a TLS-RPT record with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-tls).
+
 - `v=TLSRPTv1` — required, must be first.
 - `rua=` — where to send the aggregate TLS reports. Supports:
   - `mailto:` — e.g. `rua=mailto:tlsrpt@reports.example.com` (what Hyena reads).
@@ -229,6 +254,9 @@ Three pieces:
    - `mx:` must list all your MX hostnames (wildcards like `*.example.com` allowed).
 
 3. A valid TLS certificate on the `mta-sts.example.com` web host.
+
+> 🛠 **Generate it:** build the MTA-STS TXT record **and** the policy file with the
+> [DNS record generator](https://hyena.1h.cx/dns-tools.html#sec-mta).
 
 ### 6.2 DANE (alternative/complement) — RFC 7672 (SMTP DANE), RFC 6698 (TLSA)
 

@@ -442,8 +442,11 @@ sub http_get {
         } or $r{error} = ($@ || 'read error');
         close $sock;
         my ($head, $b) = split /\r?\n\r?\n/, $resp, 2;
-        my ($code) = ($head || '') =~ m{\AHTTP/\d\.\d\s+(\d+)};
+        $head ||= '';
+        my ($code) = $head =~ m{\AHTTP/\d\.\d\s+(\d+)};
+        my ($ctype) = $head =~ /^content-type:\s*([^\r\n;]+)/im;
         $r{ok} = 1; $r{code} = $code || 0; $r{body} = defined $b ? $b : '';
+        $r{ctype} = defined $ctype ? lc($ctype) : '';
         return \%r;
     }
     return \%r;

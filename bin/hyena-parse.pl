@@ -29,6 +29,7 @@ use Hyena::DB;
 use Hyena::DmarcParse;
 use Hyena::TlsrptParse;
 use Hyena::ForensicParse;
+use Hyena::ArfParse;
 use Hyena::Attachment;
 
 our $VERSION = '1.0.0';
@@ -81,7 +82,7 @@ if (-d $storage) {
 
 logmsg("Found " . scalar(@files) . " candidate file(s) in $storage");
 
-my ($imported_reports, $imported_records, $imported_tls, $imported_forensic, $skipped) = (0, 0, 0, 0, 0);
+my ($imported_reports, $imported_records, $imported_tls, $imported_forensic, $imported_arf, $skipped) = (0, 0, 0, 0, 0, 0);
 
 for my $file (sort @files) {
     my @cands = load_candidates($file);
@@ -94,15 +95,28 @@ for my $file (sort @files) {
             if ($seen) { $skipped++; next; }
         }
 
-        if ($type eq 'forensic') {
-            my $r = eval { Hyena::ForensicParse::parse_string($payload) };
-            if ($@ || !$r) { warn "  forensic parse failed ($label): $@" if $@; next; }
-            my $fid = store_forensic($dbh, $db, $r, $label);
-            if (defined $fid) {
-                $imported_forensic++;
-                record_processed($dbh, $hash, $label);
-                logmsg("  imported forensic $label: id=$fid ($r->{reported_domain})") if $verbose;
+        if ($type eq 'eml') {
+            my $did = 0;
+            # DMARC forensic (RUF) - only the auth-failure sub-type belongs in
+            # the DMARC view; other ARF feedback types go to the ARF view below.
+            if (Hyena::ForensicParse::is_forensic($payload)) {
+                my $r = eval { Hyena::ForensicParse::parse_string($payload) };
+                if ($r && lc($r->{feedback_type} // '') eq 'auth-failure') {
+                    my $fid = store_forensic($dbh, $db, $r, $label);
+                    if (defined $fid) { $imported_forensic++; $did = 1;
+                        logmsg("  imported forensic $label: id=$fid ($r->{reported_domain})") if $verbose; }
+                } elsif ($@) { warn "  forensic parse failed ($label): $@"; }
             }
+            # ARF / XARF abuse feedback (all feedback types), for the ARF view.
+            if (Hyena::ArfParse::is_arf($payload)) {
+                my $a = eval { Hyena::ArfParse::parse_string($payload) };
+                if ($a) {
+                    my $aid = store_arf($dbh, $db, $a, $label);
+                    if (defined $aid) { $imported_arf++; $did = 1;
+                        logmsg("  imported ARF $label: id=$aid ($a->{feedback_type}/$a->{reporting_domain})") if $verbose; }
+                } elsif ($@) { warn "  ARF parse failed ($label): $@"; }
+            }
+            record_processed($dbh, $hash, $label) if $did;
         } elsif ($type eq 'tls') {
             my $report = eval { Hyena::TlsrptParse::parse_string($payload) };
             if ($@ || !$report) { warn "  TLS parse failed ($label): $@" if $@; next; }
@@ -127,7 +141,8 @@ for my $file (sort @files) {
 }
 
 logmsg("Done. Imported $imported_reports DMARC report(s)/$imported_records record(s), "
-     . "$imported_tls TLS report(s), $imported_forensic forensic report(s). Skipped $skipped.");
+     . "$imported_tls TLS report(s), $imported_forensic forensic report(s), "
+     . "$imported_arf ARF report(s). Skipped $skipped.");
 exit 0;
 
 # ---------------------------------------------------------------------
@@ -149,7 +164,8 @@ sub load_candidates {
         my $t = classify_report($data);
         push @out, [ $file, 'tls', $data ] if $t && $t eq 'tls';
     } elsif ($file =~ /\.eml$/i) {
-        push @out, [ $file, 'forensic', $data ] if Hyena::ForensicParse::is_forensic($data);
+        push @out, [ $file, 'eml', $data ]
+            if Hyena::ArfParse::is_arf($data) || Hyena::ForensicParse::is_forensic($data);
     } else {
         # .gz or .zip -> expand, then classify each extracted file by content
         my $expanded = Hyena::Attachment::expand_archive($file, $data);
@@ -340,6 +356,36 @@ sub store_forensic {
         return undef;
     };
     return $fid;
+}
+
+# Store a parsed ARF / XARF abuse feedback report.
+sub store_arf {
+    my ($dbh, $db, $a, $source) = @_;
+    my $now = time;
+    my $aid;
+    eval {
+        $dbh->do(qq{
+            INSERT INTO arf_reports
+              (format, feedback_type, reporting_domain, report_date, arrival_date,
+               subject, source_ip, reported_domain, user_agent,
+               authentication_results, original_from, original_to,
+               original_subject, original_message_id, original_mail_from,
+               original_rcpt_to, details_json, source_file, imported_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        }, undef,
+            $a->{format}, $a->{feedback_type}, $a->{reporting_domain},
+            ($a->{report_date} || 0) + 0, ($a->{arrival_date} || 0) + 0,
+            $a->{subject}, $a->{source_ip}, $a->{reported_domain}, $a->{user_agent},
+            $a->{authentication_results}, $a->{original_from}, $a->{original_to},
+            $a->{original_subject}, $a->{original_message_id}, $a->{original_mail_from},
+            $a->{original_rcpt_to}, $a->{details_json}, $source, $now);
+        $aid = last_insert_id($dbh, $db, 'arf_reports');
+        1;
+    } or do {
+        warn "  ARF store failed ($source): $@";
+        return undef;
+    };
+    return $aid;
 }
 
 # Classification used by the dashboard:

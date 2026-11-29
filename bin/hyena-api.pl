@@ -234,6 +234,18 @@ sub handle_request {
     if ($ep eq '/forensic-report') {
         return send_json(200, api_forensic_report(\%params));
     }
+    if ($ep eq '/arf-summary') {
+        return send_json(200, api_arf_summary(\%params));
+    }
+    if ($ep eq '/arf-reports') {
+        return send_json(200, api_arf_reports(\%params));
+    }
+    if ($ep eq '/arf-report') {
+        return send_json(200, api_arf_report(\%params));
+    }
+    if ($ep eq '/arf-extent') {
+        return send_json(200, api_arf_extent(\%params));
+    }
     return send_json(404, { error => 'not found', path => $path });
 }
 
@@ -285,6 +297,88 @@ sub api_forensic_report {
         ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{arrival_date})) : '';
     $r->{imported_at_str} = $r->{imported_at}
         ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{imported_at})) : '';
+    return { report => $r };
+}
+
+# ----------------------- ARF / XARF feedback -------------------------
+sub arf_filter {
+    my ($p, $from, $to) = @_;
+    my @w = ('report_date >= ?', 'report_date <= ?');
+    my @args = ($from, $to);
+    if ($p->{feedback_type} && lc($p->{feedback_type}) ne 'all') {
+        push @w, 'feedback_type = ?'; push @args, lc $p->{feedback_type};
+    }
+    if ($p->{vendor} && lc($p->{vendor}) ne 'all') {
+        push @w, 'reporting_domain = ?'; push @args, $p->{vendor};
+    }
+    return ('WHERE ' . join(' AND ', @w), \@args);
+}
+
+sub api_arf_extent {
+    my $row = $dbh->selectrow_hashref(
+        'SELECT MIN(report_date) AS min_date, MAX(report_date) AS max_date, COUNT(*) AS total FROM arf_reports');
+    return {
+        min_date => $row->{min_date} ? $row->{min_date} + 0 : undef,
+        max_date => $row->{max_date} ? $row->{max_date} + 0 : undef,
+        total    => ($row->{total} || 0) + 0,
+    };
+}
+
+sub api_arf_summary {
+    my ($p) = @_;
+    my ($from, $to) = date_bounds($p);
+    my ($where, $args) = arf_filter($p, $from, $to);
+    my $rows = $dbh->selectall_arrayref(
+        "SELECT report_date, reporting_domain, feedback_type FROM arf_reports $where",
+        { Slice => {} }, @$args);
+    my (%by_day, %ft, %ven);
+    my $total = 0;
+    for my $r (@$rows) {
+        $total++;
+        my $day = strftime('%Y-%m-%d', localtime($r->{report_date} || 0));
+        $by_day{$day} ||= { date => $day, reports => 0, _v => {} };
+        $by_day{$day}{reports}++;
+        $by_day{$day}{_v}{ $r->{reporting_domain} // 'unknown' } = 1;
+        $ft{ $r->{feedback_type}    // 'unknown' }++;
+        $ven{ $r->{reporting_domain} // 'unknown' }++;
+    }
+    my @series = map {
+        my $d = $by_day{$_};
+        { date => $d->{date}, reports => $d->{reports}, vendors => scalar keys %{ $d->{_v} } }
+    } sort keys %by_day;
+    my @by_ft  = map { { type => $_,   count => $ft{$_}  } } sort { $ft{$b}  <=> $ft{$a}  || $a cmp $b } keys %ft;
+    my @by_ven = map { { vendor => $_, count => $ven{$_} } } sort { $ven{$b} <=> $ven{$a} || $a cmp $b } keys %ven;
+    return { from => $from, to => $to, total => $total,
+             series => \@series, by_feedback_type => \@by_ft, by_vendor => \@by_ven };
+}
+
+sub api_arf_reports {
+    my ($p) = @_;
+    my ($from, $to) = date_bounds($p);
+    my ($where, $args) = arf_filter($p, $from, $to);
+    my $rows = $dbh->selectall_arrayref(qq{
+        SELECT id, format, feedback_type, reporting_domain, report_date, arrival_date,
+               subject, original_from, original_to
+        FROM arf_reports
+        $where
+        ORDER BY report_date DESC, id DESC
+    }, { Slice => {} }, @$args);
+    for my $r (@$rows) {
+        $r->{date}    = $r->{report_date}  ? strftime('%Y-%m-%d %H:%M', localtime($r->{report_date}))  : '';
+        $r->{arrival} = $r->{arrival_date} ? strftime('%Y-%m-%d %H:%M', localtime($r->{arrival_date})) : '';
+    }
+    return { rows => $rows || [] };
+}
+
+sub api_arf_report {
+    my ($p) = @_;
+    my $id = $p->{id};
+    return { error => 'missing or invalid id' } unless defined $id && $id =~ /^\d+$/;
+    my $r = $dbh->selectrow_hashref('SELECT * FROM arf_reports WHERE id = ?', undef, $id);
+    return { error => 'report not found' } unless $r;
+    $r->{date}    = $r->{report_date}  ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{report_date}))  : '';
+    $r->{arrival} = $r->{arrival_date} ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{arrival_date})) : '';
+    $r->{imported_at_str} = $r->{imported_at} ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{imported_at})) : '';
     return { report => $r };
 }
 

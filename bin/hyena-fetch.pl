@@ -30,6 +30,7 @@ use Hyena::Config;
 use Hyena::Mail;
 use Hyena::Attachment;
 use Hyena::ForensicParse;
+use Hyena::ArfParse;
 
 our $VERSION = '1.0.0';
 
@@ -226,13 +227,14 @@ sub process_message {
         }
     }
 
-    # DMARC forensic/failure (RUF) reports are the e-mail itself (AFRF), not an
-    # attachment - store the raw message as .eml for the parser.
-    if (Hyena::ForensicParse::is_forensic($raw)) {
+    # DMARC forensic/failure (RUF) reports and ARF/XARF abuse reports are the
+    # e-mail itself (not an attachment) - store the raw message as .eml for the
+    # parser. is_arf() is a superset that also matches DMARC auth-failure RUF.
+    if (Hyena::ArfParse::is_arf($raw) || Hyena::ForensicParse::is_forensic($raw)) {
         my $ts = strftime('%H%M%S', localtime);
-        my $path = unique_path($dir, "forensic-$ts.eml");
+        my $path = unique_path($dir, "feedback-$ts.eml");
         write_file($path, $raw);
-        logmsg("    stored forensic report: $path");
+        logmsg("    stored feedback report: $path");
         $saved++;
     }
     return $saved;

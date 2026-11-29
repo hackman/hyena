@@ -185,6 +185,7 @@ table.data tbody tr.clickable:hover { background: var(--panel-2); box-shadow: in
 .badge.pass { background: rgba(63,185,80,.18); color: #58d968; border: 1px solid rgba(63,185,80,.4); }
 .badge.fail { background: rgba(248,81,73,.18); color: #ff6b63; border: 1px solid rgba(248,81,73,.4); }
 .badge.neutral { background: rgba(139,152,168,.18); color: var(--muted); border: 1px solid var(--border); }
+.badge-warn { background: rgba(227,179,65,.18); color: #e3b341; border: 1px solid rgba(227,179,65,.4); }
 .badge.compliant { background: rgba(63,185,80,.18); color: #58d968; }
 .badge.forwarded { background: rgba(88,166,255,.18); color: var(--blue); }
 .badge.noncompliant { background: rgba(248,81,73,.18); color: #ff6b63; }

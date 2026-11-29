@@ -133,6 +133,30 @@
         </div>
       </section>
 
+      <section class="panel" id="forensicPanel" hidden>
+        <div class="panel-head">
+          <h2>Forensic reports <span class="badge badge-warn" id="forensicCount">0</span></h2>
+          <div class="range-label">DMARC failure (RUF) samples &mdash; click a row for the full report</div>
+        </div>
+        <div class="table-wrap">
+          <table class="data" id="forensicTable">
+            <thead>
+              <tr>
+                <th data-key="arrival_date" data-type="num">Date</th>
+                <th data-key="source_ip" data-type="str">Source IP</th>
+                <th data-key="original_from" data-type="str">From (header)</th>
+                <th data-key="original_subject" data-type="str">Subject</th>
+                <th data-key="spf_result" data-type="str">SPF</th>
+                <th data-key="dkim_result" data-type="str">DKIM</th>
+                <th data-key="dmarc_result" data-type="str">DMARC</th>
+                <th data-key="delivery_result" data-type="str">Disposition</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+
       </div><!-- /viewDmarc -->
 
             <div id="viewTls" class="hidden">

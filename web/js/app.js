@@ -19,7 +19,7 @@
     { key: 'failed',     label: 'Failed',     color: '#f85149' }
   ];
 
-  let chart, senderTable, ipTable, reportsTable;
+  let chart, senderTable, ipTable, reportsTable, forensicTable;
   let tlsChart, tlsReportsTable, tlsPoliciesTable, tlsFailuresTable;
   let lastSeries = [], lastTotals = {};
 
@@ -54,6 +54,9 @@
           'Records sent from ' + r.source_ip,
           { source_ip: r.source_ip });
       }
+    });
+    forensicTable = new SortableTable(document.getElementById('forensicTable'), renderForensicRow, {
+      onRowClick: function (r) { openForensicModal(r.id); }
     });
 
     // ---- TLS view ----
@@ -304,6 +307,17 @@
       .catch(function () { ipTable.setData([]); });
     getJSON('/api/reports?' + q).then(function (r) { reportsTable.setData(r.rows || []); })
       .catch(function () { reportsTable.setData([]); });
+    getJSON('/api/forensic?' + q).then(function (r) { setForensic(r.rows || []); })
+      .catch(function () { setForensic([]); });
+  }
+
+  function setForensic(rows) {
+    forensicTable.setData(rows);
+    const panel = document.getElementById('forensicPanel');
+    const count = document.getElementById('forensicCount');
+    if (count) count.textContent = rows.length.toLocaleString();
+    // Only reveal the panel when forensic samples exist (rarely sent).
+    if (panel) panel.hidden = rows.length === 0;
   }
 
   function renderDmarcChart() {
@@ -406,6 +420,17 @@
       '<td>' + esc(r.receiving_mx_hostname) + '</td><td><code>' + esc(r.receiving_ip) + '</code></td>' +
       '<td class="num">' + Number(r.failed_sessions || 0).toLocaleString() + '</td>' +
       '<td>' + esc(r.failure_reason_code) + '</td><td>' + esc(r.date) + '</td>';
+  }
+
+  function renderForensicRow(r) {
+    return '<td>' + esc(r.date) + '</td>' +
+      '<td><code>' + esc(r.source_ip) + '</code></td>' +
+      '<td>' + esc(r.original_from) + '</td>' +
+      '<td>' + esc(r.original_subject) + '</td>' +
+      '<td>' + authBadge(r.spf_result) + '</td>' +
+      '<td>' + authBadge(r.dkim_result) + '</td>' +
+      '<td>' + authBadge(r.dmarc_result) + '</td>' +
+      '<td>' + esc(r.delivery_result || '–') + '</td>';
   }
 
   function renderReportRow(r) {
@@ -610,6 +635,60 @@
     }
     h += '</tbody></table></div>';
     return h;
+  }
+
+  // -------------------------------------------- forensic report (modal)
+  function openForensicModal(id) {
+    openModal('<div class="loading-box">Loading report…</div>');
+    getJSON('/api/forensic-report?id=' + encodeURIComponent(id)).then(function (res) {
+      if (!res || res.error) {
+        openModal('<div class="loading-box">Could not load report: ' +
+          esc(res && res.error || 'unknown') + '</div>');
+        return;
+      }
+      openModal(renderForensic(res.report));
+    }).catch(function () {
+      openModal('<div class="loading-box">Could not load report (API error).</div>');
+    });
+  }
+
+  function renderForensic(r) {
+    const meta = [
+      ['Reported domain', r.reported_domain],
+      ['Arrival', r.date],
+      ['Source IP', r.source_ip],
+      ['Auth failure', r.auth_failure],
+      ['Disposition', r.delivery_result],
+      ['Reported URI', r.reported_uri]
+    ];
+    let html = '<h2>DMARC forensic (failure) report</h2><div class="sub">' +
+      esc(r.reported_domain || '') + ' &middot; ' + esc(r.date || '') + ' &middot; from ' +
+      esc(r.source_ip || '') + '</div>';
+    html += '<div class="meta-grid">' + meta.map(function (m) {
+      return '<div class="m"><div class="k">' + esc(m[0]) + '</div><div class="v">' +
+        esc(m[1] == null || m[1] === '' ? '–' : m[1]) + '</div></div>';
+    }).join('') + '</div>';
+
+    html += '<div class="section-title">Authentication results</div>' +
+      '<div class="meta-grid">' +
+      '<div class="m"><div class="k">SPF</div><div class="v">' + authBadge(r.spf_result) + '</div></div>' +
+      '<div class="m"><div class="k">DKIM</div><div class="v">' + authBadge(r.dkim_result) + '</div></div>' +
+      '<div class="m"><div class="k">DMARC</div><div class="v">' + authBadge(r.dmarc_result) + '</div></div>' +
+      '</div>';
+    if (r.auth_results) {
+      html += '<pre class="policy-pre">' + esc(r.auth_results) + '</pre>';
+    }
+
+    html += '<div class="section-title">Original message</div>' +
+      '<div class="meta-grid">' +
+      '<div class="m"><div class="k">From</div><div class="v">' + esc(r.original_from || '–') + '</div></div>' +
+      '<div class="m"><div class="k">To</div><div class="v">' + esc(r.original_to || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Subject</div><div class="v">' + esc(r.original_subject || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Envelope from</div><div class="v">' + esc(r.original_mail_from || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Envelope to</div><div class="v">' + esc(r.original_rcpt_to || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Message-ID</div><div class="v">' + esc(r.original_message_id || '–') + '</div></div>' +
+      '</div>';
+    return html;
   }
 
   // ------------------------------------------------- TLS report (modal)

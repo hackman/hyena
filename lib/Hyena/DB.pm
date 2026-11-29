@@ -206,6 +206,35 @@ sub init_schema {
     });
     eval { $dbh->do("CREATE INDEX idx_tls_fail_policy ON tlsrpt_failures(policy_id)"); };
 
+    # ------------------------------------------------------------------
+    # DMARC forensic / failure reports (RUF, AFRF - RFC 6591).
+    # ------------------------------------------------------------------
+    $dbh->do(qq{
+        CREATE TABLE IF NOT EXISTS forensic_reports (
+            id                  $pk,
+            reported_domain     VARCHAR(255) NOT NULL,
+            arrival_date        BIGINT,
+            source_ip           VARCHAR(64),
+            original_mail_from  VARCHAR(255),
+            original_rcpt_to    VARCHAR(255),
+            original_from       VARCHAR(255),
+            original_to         VARCHAR(255),
+            original_subject    VARCHAR(512),
+            original_message_id VARCHAR(255),
+            auth_results        TEXT,
+            dkim_result         VARCHAR(16),
+            spf_result          VARCHAR(16),
+            dmarc_result        VARCHAR(16),
+            auth_failure        VARCHAR(32),
+            delivery_result     VARCHAR(32),
+            reported_uri        VARCHAR(255),
+            source_file         VARCHAR(512),
+            imported_at         BIGINT
+        )
+    });
+    eval { $dbh->do("CREATE INDEX idx_forensic_domain ON forensic_reports(reported_domain)"); };
+    eval { $dbh->do("CREATE INDEX idx_forensic_date ON forensic_reports(arrival_date)"); };
+
     return 1;
 }
 

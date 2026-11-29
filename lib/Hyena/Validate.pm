@@ -163,21 +163,67 @@ sub _spf_lookups {
 # ---- DKIM ----------------------------------------------------------------
 sub validate_dkim {
     my ($res, $domain, $selector, $provided) = @_;
+    $selector = 'default' unless defined $selector && $selector ne '';
     my @checks;
-    my $host = "$selector._domainkey.$domain";
-    my @txt = $res->txt($host);
-    my @dk = grep { /(?:\Av=DKIM1\b)|(?:\bp=)/i } @txt;
 
-    push @checks, @dk
-        ? chk('published', 'ok', "DKIM record published at $host", $dk[0])
-        : chk('published', 'error', "No DKIM record found at $host", (@txt ? \@txt : undef));
+    # DKIM has no standard selector, so probe a set of likely ones: the
+    # requested selector, the common 'default'/'mail'/'smtp', and the first
+    # label of each MX host (e.g. MX mpoo.example.com -> selector 'mpoo').
+    my @cands = ($selector, 'default', 'mail', 'smtp');
+    for my $mx ($res->mx($domain)) {
+        my $host = (split /\s+/, $mx)[1];
+        next unless defined $host;
+        $host =~ s/\.\z//;
+        my ($label) = split /\./, $host;
+        push @cands, $label if defined $label && $label ne '';
+    }
+    my (%seen, @sel);
+    for my $s (@cands) {
+        $s = lc $s;
+        next unless $s =~ /\A[a-z0-9_-]{1,63}\z/;
+        next if $seen{$s}++;
+        push @sel, $s;
+    }
 
-    my $record = (defined $provided && $provided ne '') ? $provided : ($dk[0] || '');
+    my %found;   # selector -> record
+    for my $s (@sel) {
+        my @txt = $res->txt("$s._domainkey.$domain");
+        my ($rec) = grep { /(?:\Av=DKIM1\b)|(?:\bp=)/i } @txt;
+        $found{$s} = $rec if defined $rec;
+    }
+
+    if (%found) {
+        push @checks, chk('published', 'ok',
+            'DKIM found for selector(s): ' . join(', ', sort keys %found),
+            [ map { "$_._domainkey.$domain" } sort keys %found ]);
+    } else {
+        push @checks, chk('published', 'error',
+            'No DKIM record for any probed selector (' . join(', ', @sel) . ')', \@sel);
+    }
+
+    # Record to validate: provided, else the requested selector's, else the
+    # first one that was found.
+    my $record;
+    my $used_selector;
+    if (defined $provided && $provided ne '') {
+        $record = $provided;
+    } elsif (exists $found{$selector}) {
+        $record = $found{$selector}; $used_selector = $selector;
+    } elsif (%found) {
+        ($used_selector) = sort keys %found; $record = $found{$used_selector};
+    } else {
+        $record = '';
+    }
+    my @dk = values %found;
     return result($record, \@checks, \@dk) if $record eq '';
 
-    if (defined $provided && $provided ne '' && @dk && $dk[0] ne $provided) {
+    push @checks, chk('selector', 'ok', "Validating selector '$used_selector'")
+        if defined $used_selector;
+
+    if (defined $provided && $provided ne '' && exists $found{$selector}
+        && $found{$selector} ne $provided) {
         push @checks, chk('dns-mismatch', 'warning',
-            'Provided DKIM record differs from what is published in DNS', $dk[0]);
+            'Provided DKIM record differs from what is published in DNS', $found{$selector});
     }
 
     push @checks, ($record =~ /\bv=DKIM1\b/i)
@@ -275,8 +321,42 @@ sub validate_dmarc {
     if (defined $tag{pct} && ($tag{pct} !~ /\A\d{1,3}\z/ || $tag{pct} > 100)) {
         push @checks, chk('pct', 'error', 'pct= must be 0-100', "pct=$tag{pct}");
     }
+
+    # External destination authorization (RFC 7489 7.1) for off-domain rua/ruf.
+    my @uris;
+    push @uris, split /\s*,\s*/, $tag{rua} if defined $tag{rua};
+    push @uris, split /\s*,\s*/, $tag{ruf} if defined $tag{ruf};
+    _external_auth($res, $domain, \@uris, '_report._dmarc', 'v=DMARC1', \@checks);
+
     return result($record, \@checks, \@dm);
 }
+
+# For each off-domain mailto: report address, verify the external domain has
+# published the authorization record  <domain>.<suffix>.<external>  TXT <ver>.
+sub _external_auth {
+    my ($res, $domain, $uris, $suffix, $ver, $checks) = @_;
+    my %ext;
+    for my $u (@$uris) {
+        my ($d) = $u =~ /\Amailto:[^@]+@([^!,\s]+)/i;
+        next unless defined $d;
+        $d = lc $d; $d =~ s/\.\z//;
+        next if $d eq '' || $d eq $domain;
+        next unless $d =~ /\A[a-z0-9.-]+\z/;
+        $ext{$d} = 1;
+    }
+    for my $d (sort keys %ext) {
+        my $host = "$domain.$suffix.$d";
+        my @txt  = $res->txt($host);
+        my @okr  = grep { /\A\Q$ver\E/i } @txt;
+        push @$checks, @okr
+            ? chk('external-auth', 'ok',
+                  "External destination $d authorizes reports from $domain", $host)
+            : chk('external-auth', 'error',
+                  "External destination $d is not authorized - publish $host TXT \"$ver;\"",
+                  $host);
+    }
+}
+
 sub _bad_uris {
     my ($list) = @_;
     my @bad;
@@ -320,6 +400,10 @@ sub validate_tlsrpt {
         push @checks, @bad
             ? chk('rua', 'error', 'Invalid rua destination(s): ' . join(', ', @bad), \@bad)
             : chk('rua', 'ok', 'Report destination(s) look valid', $rua);
+
+        # External destination authorization (RFC 8460 3) for off-domain mailto.
+        _external_auth($res, $domain, [ split /\s*,\s*/, $rua ],
+                       '_report._smtp._tls', 'v=TLSRPTv1', \@checks);
     }
     return result($record, \@checks, \@t);
 }

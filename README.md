@@ -21,7 +21,7 @@ The fetcher, parser and API share the same config.
 │ 1. Fetcher    │ → │ 2. Parser     │ → │ 3. API        │ → │ 4. Hyena UI   │
 │ IMAP/POP3 SSL │   │ XML → SQL DB  │   │ CGI/FastCGI   │   │ HTML/CSS/JS   │
 └───────────────┘   └───────────────┘   └───────────────┘   └───────────────┘
-        └───── config/hyena.ini (shared) ──────┘
+        └───── config/hyena.conf (shared) ──────┘
 ```
 
 The API requires a web server (nginx / apache / lighttpd) to serve the static 
@@ -55,6 +55,10 @@ FastCGI).
 - Parses DMARC **aggregate (RUA)** XML into a normalised schema.
 - Also ingests **SMTP TLS Reporting (TLS-RPT, RFC 8460)** reports — gzipped
   JSON — into their own tables; report type is auto-detected by content.
+- Consumes DMARC **forensic/failure (RUF)** reports — the AFRF
+  (`multipart/report; report-type=feedback-report`) format of
+  [RFC 6591](https://www.rfc-editor.org/rfc/rfc6591) — storing a per-message
+  failure sample shown in a **Forensic reports** dashboard panel.
 - Pluggable database: **SQLite** (default, zero-config), **MySQL** or **PostgreSQL**.
 - JSON API suitable for running behind **fcgiwrap / FastCGI**.
 - Modern dashboard: per-domain breakdown, a zoomable compliance graph, and
@@ -71,7 +75,7 @@ hyena/
 ├── VERSION                       Top-level version string (1.0.0)
 ├── README.md
 ├── config/
-│   └── hyena.ini.example         Shared configuration template
+│   └── hyena.conf.example         Shared configuration template
 ├── bin/
 │   ├── hyena-fetch.pl            Part 1 — mailbox fetcher
 │   ├── hyena-parse.pl            Part 2 — report parser
@@ -82,7 +86,9 @@ hyena/
 │   ├── DB.pm                     DBI abstraction + schema (SQLite/MySQL/Pg)
 │   ├── Mail.pm                   IMAP/POP3-over-SSL client
 │   ├── Attachment.pm             MIME + zip/gz extraction
-│   └── DmarcParse.pm             DMARC aggregate XML parser
+│   ├── DmarcParse.pm             DMARC aggregate XML parser
+│   ├── TlsrptParse.pm            TLS-RPT JSON parser
+│   └── ForensicParse.pm          DMARC forensic (RUF/AFRF) parser
 ├── web/                          Part 4 — the "Hyena" front-end
 │   ├── index.html
 │   ├── css/style.css
@@ -142,18 +148,18 @@ On Debian/Ubuntu these are also available as distro packages
 ```sh
 git clone <your-repo> hyena && cd hyena
 
-cp config/hyena.ini.example config/hyena.ini
-$EDITOR config/hyena.ini            # add your mailbox + DB settings
+cp config/hyena.conf.example config/hyena.conf
+$EDITOR config/hyena.conf            # add your mailbox + DB settings
 
 # 1) download + extract reports from the mailbox(es)
-perl bin/hyena-fetch.pl --config config/hyena.ini --debug
+perl bin/hyena-fetch.pl --config config/hyena.conf --debug
 
 # 2) parse everything into the database
-perl bin/hyena-parse.pl --config config/hyena.ini --verbose
+perl bin/hyena-parse.pl --config config/hyena.conf --verbose
 
 # 3) smoke-test the API as a CGI request
 REQUEST_METHOD=GET PATH_INFO=/api/version \
-  perl bin/hyena-api.pl --config config/hyena.ini
+  perl bin/hyena-api.pl --config config/hyena.conf
 ```
 
 Then wire up a web server + fcgiwrap (see
@@ -163,7 +169,7 @@ Then wire up a web server + fcgiwrap (see
 
 ## Configuration
 
-Everything lives in `config/hyena.ini` (copy from `hyena.ini.example`). The
+Everything lives in `config/hyena.conf` (copy from `hyena.conf.example`). The
 same file is shared by parts 1–3. Secrets are kept out of git by `.gitignore`.
 
 ```ini
@@ -227,7 +233,8 @@ that state and download everything again.
 
 ### 2. Parser — `bin/hyena-parse.pl`
 
-Scans `storage_dir` for `.xml/.gz/.zip`, parses each DMARC aggregate report,
+Scans `storage_dir` for `.xml/.gz/.zip/.eml` (forensic), parses each aggregate,
+TLS-RPT or forensic report (type auto-detected),
 classifies records, and writes them to the database. Already-imported files are
 skipped via a content hash.
 
@@ -268,6 +275,8 @@ Static HTML/CSS/JS served by your web server. See [Web interface](#web-interface
 | GET | `/api/tls-policies?domain=&from=&to=` | TLS policy table |
 | GET | `/api/tls-failures?domain=&from=&to=` | TLS failure detail table |
 | GET | `/api/tls-extent?domain=` | TLS data extent (auto-default range) |
+| GET | `/api/forensic?domain=&from=&to=` | DMARC forensic (RUF) report samples |
+| GET | `/api/forensic-report?id=N` | A single forensic report in full |
 
 - `from` / `to` accept `YYYY-MM-DD` or epoch seconds. Default window = last 7 days.
 - `domain` omitted (or `all`) aggregates across every domain.
@@ -330,8 +339,8 @@ A typical layout installs the project at `/opt/hyena` and runs as a dedicated
 ```sh
 sudo useradd --system --home /opt/hyena --shell /usr/sbin/nologin hyena
 sudo mkdir -p /opt/hyena && sudo cp -a . /opt/hyena/
-sudo cp /opt/hyena/config/hyena.ini.example /opt/hyena/config/hyena.ini
-sudo $EDITOR /opt/hyena/config/hyena.ini
+sudo cp /opt/hyena/config/hyena.conf.example /opt/hyena/config/hyena.conf
+sudo $EDITOR /opt/hyena/config/hyena.conf
 sudo chown -R hyena:hyena /opt/hyena
 ```
 
@@ -378,7 +387,7 @@ server {
         fastcgi_param SCRIPT_FILENAME /opt/hyena/bin/hyena-api.pl;
         fastcgi_param SCRIPT_NAME     /api;
         fastcgi_param PATH_INFO       $fastcgi_path_info;
-        fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.ini;
+        fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.conf;
     }
 }
 ```
@@ -390,7 +399,7 @@ server {
 > ```sh
 > sudo chmod 755 /opt/hyena/bin/hyena-api.pl
 > sudo chown -R hyena:www-data /opt/hyena          # let www-data read the tree
-> sudo chmod 640 /opt/hyena/config/hyena.ini       # readable by group www-data
+> sudo chmod 640 /opt/hyena/config/hyena.conf       # readable by group www-data
 > # the fcgiwrap user must also read the DB / write it for SQLite:
 > sudo chmod 775 /opt/hyena/data /opt/hyena/data/reports
 > ```

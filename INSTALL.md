@@ -129,16 +129,16 @@ sudo chmod +x /opt/hyena/bin/*.pl
 All three tools share one INI file. Copy the template and edit it:
 
 ```sh
-sudo -u hyena cp /opt/hyena/config/hyena.ini.example /opt/hyena/config/hyena.ini
-sudo -u hyena ${EDITOR:-nano} /opt/hyena/config/hyena.ini
+sudo -u hyena cp /opt/hyena/config/hyena.conf.example /opt/hyena/config/hyena.conf
+sudo -u hyena ${EDITOR:-nano} /opt/hyena/config/hyena.conf
 ```
 
-The real `config/hyena.ini` holds mailbox and DB passwords and is excluded from
+The real `config/hyena.conf` holds mailbox and DB passwords and is excluded from
 git by `.gitignore`. Keep it readable only by the service user:
 
 ```sh
-sudo chmod 600 /opt/hyena/config/hyena.ini
-sudo chown hyena:hyena /opt/hyena/config/hyena.ini
+sudo chmod 600 /opt/hyena/config/hyena.conf
+sudo chown hyena:hyena /opt/hyena/config/hyena.conf
 ```
 
 ---
@@ -150,7 +150,7 @@ database/credentials.
 
 ### SQLite (default, zero-setup)
 
-Create the data directory and set `config/hyena.ini`:
+Create the data directory and set `config/hyena.conf`:
 
 ```ini
 [database]
@@ -176,7 +176,7 @@ up with a shared group:
 
 ```sh
 # 1) create the DB as the poller user first (so 'hyena' owns it)
-sudo -u hyena perl /opt/hyena/bin/hyena-parse.pl --config /opt/hyena/config/hyena.ini
+sudo -u hyena perl /opt/hyena/bin/hyena-parse.pl --config /opt/hyena/config/hyena.conf
 
 # 2) let the web/API user read it via the shared 'hyena' group
 sudo usermod -aG hyena www-data
@@ -274,14 +274,14 @@ Run the pipeline by hand once to confirm the config before enabling the timer:
 cd /opt/hyena
 
 # 1) fetch + extract (verbose protocol logging)
-sudo -u hyena perl bin/hyena-fetch.pl --config config/hyena.ini --debug
+sudo -u hyena perl bin/hyena-fetch.pl --config config/hyena.conf --debug
 
 # 2) parse into the database
-sudo -u hyena perl bin/hyena-parse.pl --config config/hyena.ini --verbose
+sudo -u hyena perl bin/hyena-parse.pl --config config/hyena.conf --verbose
 
 # 3) smoke-test the API as a CGI request
 sudo -u hyena env REQUEST_METHOD=GET PATH_INFO=/api/version \
-     perl bin/hyena-api.pl --config config/hyena.ini
+     perl bin/hyena-api.pl --config config/hyena.conf
 ```
 
 You should see matched subjects and stored report files in step 1, imported
@@ -347,7 +347,7 @@ server {
         fastcgi_param SCRIPT_FILENAME /opt/hyena/bin/hyena-api.pl;
         fastcgi_param SCRIPT_NAME     /api;
         fastcgi_param PATH_INFO       $fastcgi_path_info;
-        fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.ini;
+        fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.conf;
     }
 }
 ```
@@ -364,7 +364,7 @@ worker usually runs as `www-data`:
 ```sh
 sudo chmod 755 /opt/hyena/bin/hyena-api.pl         # executable
 sudo chown -R hyena:www-data /opt/hyena            # group-readable by www-data
-sudo chmod 640 /opt/hyena/config/hyena.ini         # secrets, group-readable
+sudo chmod 640 /opt/hyena/config/hyena.conf         # secrets, group-readable
 sudo chmod -R 775 /opt/hyena/data                  # SQLite needs write access
 ```
 

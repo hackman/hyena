@@ -2,7 +2,7 @@
 # Runtime / secret artifacts that must NOT be tracked.
 
 # Local active configuration (contains mailbox + DB passwords)
-config/hyena.ini
+config/hyena.conf
 
 # Databases
 *.db
@@ -17,3 +17,7 @@ data/reports/*
 # Logs and misc
 *.log
 *.tmp
+
+# Built package artifacts
+dist/*.deb
+dist/*.rpm

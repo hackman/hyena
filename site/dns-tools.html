@@ -362,6 +362,37 @@ openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pr
       </div>
     </section>
 
+    <!-- ===================== BIMI ===================== -->
+    <section class="gen-card" id="sec-bimi" data-type="BIMI">
+      <span class="rfc">BIMI</span>
+      <h2>BIMI</h2>
+      <p class="hint">Your brand logo, published at <code>&lt;selector&gt;._bimi.&lt;domain&gt;</code>.
+        Requires <strong>enforced DMARC</strong> (p=quarantine/reject); Gmail &amp; Apple also need a VMC.</p>
+
+      <div class="grid2">
+        <div class="field">
+          <label class="lbl" for="bimi-selector">Selector</label>
+          <input type="text" id="bimi-selector" value="default" autocomplete="off" spellcheck="false">
+        </div>
+        <div class="field">
+          <label class="lbl" for="bimi-l">Logo URL <span class="sub">(l= — HTTPS SVG Tiny PS)</span></label>
+          <input type="text" id="bimi-l" placeholder="https://example.com/logo.svg" autocomplete="off">
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="bimi-a">VMC URL <span class="sub">(a= — HTTPS .pem, optional but recommended)</span></label>
+        <input type="text" id="bimi-a" placeholder="https://example.com/vmc.pem" autocomplete="off">
+      </div>
+
+      <div class="out">
+        <div class="out-head">
+          <span class="t">Resulting record</span>
+          <div class="btns"><button class="mini-btn copy-btn" data-target="#bimi-out">Copy</button></div>
+        </div>
+        <textarea id="bimi-out" class="out-area" readonly></textarea>
+      </div>
+    </section>
+
   </div>
 
   <footer class="footer">

@@ -74,6 +74,28 @@ whichever fits your environment:
 Both need `JSON::XS` + `IO::Socket::SSL`, are **CSRF-protected** (double-submit
 cookie), validate all inputs, and run under `perl -T`.
 
+### BIMI check (`/bimi`)
+
+BIMI validation (DNS + logo + VMC crypto) lives in a **separate** script,
+`bin/hyena-bimi.pl`, served at `/bimi` (same pattern as `/validate`):
+
+```nginx
+location ^~ /bimi {
+    fastcgi_pass  unix:/run/fcgiwrap.socket;
+    include       fastcgi_params;
+    fastcgi_param SCRIPT_FILENAME /opt/hyena/bin/hyena-bimi.pl;
+    fastcgi_param PATH_INFO       $uri;
+    # choose the VMC crypto backend: auto | crypt | openssl | off
+    fastcgi_param HYENA_BIMI_CRYPTO auto;
+}
+```
+
+The `HYENA_BIMI_CRYPTO` environment variable selects how the VMC signature /
+expiration is checked: `crypt` uses `Crypt::OpenSSL::X509`, `openssl` shells out
+to the `openssl` command (also attempts a best-effort chain verify), `auto`
+tries `crypt` then `openssl`, and `off` skips crypto (fetch-only). Install the
+backend you pick (`cpanm Crypt::OpenSSL::X509`, or the `openssl` package).
+
 ## Updating the docs
 
 The `content/*.md` files are copies of the project docs with the author's email

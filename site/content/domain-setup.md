@@ -25,7 +25,7 @@ This document explains exactly what to configure for:
 
 Throughout, replace `example.com` with your domain and
 `dmarc@reports.example.com` / `tlsrpt@reports.example.com` with the mailbox(es)
-you configured in `config/hyena.ini`.
+you configured in `config/hyena.conf`.
 
 ---
 
@@ -78,7 +78,7 @@ or separate ones.
 - It must be reachable over **IMAP or POP3 with SSL/TLS** (that is what
   `hyena-fetch.pl` connects to).
 - Reports can be large and frequent; give it enough quota.
-- Put its credentials in a `[mailbox:*]` section of `config/hyena.ini`.
+- Put its credentials in a `[mailbox:*]` section of `config/hyena.conf`.
 
 > Using a mailbox **on the same domain** you are reporting (e.g. a `reports.example.com`
 > address for `example.com`) is simplest, because it avoids the external-destination
@@ -131,7 +131,7 @@ Key tags:
 | `v=DMARC1` | Version | Required, must be first |
 | `p=` | Policy: `none` / `quarantine` / `reject` | Start at `none` while you tune |
 | `rua=` | **Aggregate report address(es)** | **This is what Hyena ingests.** `mailto:` URI(s), comma-separated |
-| `ruf=` | Forensic/failure report address | Optional; rarely sent; Hyena focuses on `rua` |
+| `ruf=` | Forensic/failure report address | Optional; rarely sent, but Hyena parses them (AFRF, RFC 6591) when received |
 | `ri=` | Requested report interval (seconds) | Default/typical `86400` (daily); receivers may ignore |
 | `fo=` | Forensic options | `1` = report on any auth failure |
 | `adkim=`,`aspf=` | Alignment mode | `r` relaxed (default) or `s` strict |
@@ -347,7 +347,7 @@ version tag. Watch out for duplicate/again-published records or quoting issues.
 
 1. The `rua=mailto:` addresses in your DMARC and TLS-RPT records must point to a
    mailbox Hyena can read.
-2. Configure that mailbox in `config/hyena.ini`:
+2. Configure that mailbox in `config/hyena.conf`:
    ```ini
    [mailbox:primary]
    protocol = imap
@@ -363,8 +363,8 @@ version tag. Watch out for duplicate/again-published records or quoting issues.
    ```
 3. Run the pipeline (or let the systemd timer do it):
    ```sh
-   perl bin/hyena-fetch.pl --config config/hyena.ini
-   perl bin/hyena-parse.pl --config config/hyena.ini
+   perl bin/hyena-fetch.pl --config config/hyena.conf
+   perl bin/hyena-parse.pl --config config/hyena.conf
    ```
 
 Hyena auto-detects each report's type (DMARC XML vs TLS-RPT JSON) by content, so
@@ -398,7 +398,7 @@ Per domain you want to monitor:
 - [ ] `_smtp._tls.<domain>` TXT with `v=TLSRPTv1; rua=mailto:` pointing at the Hyena mailbox
 - [ ] (Recommended) MTA-STS policy (`_mta-sts` TXT + HTTPS policy file) or DANE
 - [ ] (Optional) BIMI: `default._bimi.<domain>` TXT with an SVG logo (and VMC) — needs enforced DMARC
-- [ ] Mailbox configured in `config/hyena.ini` and reachable over IMAP/POP3+SSL
+- [ ] Mailbox configured in `config/hyena.conf` and reachable over IMAP/POP3+SSL
 - [ ] Verified every record with `dig`
 
 Once reports start landing in the mailbox, `hyena-fetch.pl` + `hyena-parse.pl`
@@ -417,6 +417,8 @@ The standards behind the records described above:
 | DMARC | [RFC 7489](https://www.rfc-editor.org/rfc/rfc7489) | Domain-based Message Authentication, Reporting, and Conformance (DMARC) |
 | DMARC aggregate report format | [RFC 7489 §7.2 / Appendix C](https://www.rfc-editor.org/rfc/rfc7489#section-7.2) | Aggregate (RUA) report XML schema & delivery |
 | DMARC external destinations | [RFC 7489 §7.1](https://www.rfc-editor.org/rfc/rfc7489#section-7.1) | Verifying External Destinations |
+| DMARC forensic/failure report format | [RFC 6591](https://www.rfc-editor.org/rfc/rfc6591) | Authentication Failure Reporting Format (AFRF) used by `ruf=` |
+| Messaging Abuse Reporting Format | [RFC 5965](https://www.rfc-editor.org/rfc/rfc5965) | The base ARF `message/feedback-report` format |
 | ARC (optional, forwarding) | [RFC 8617](https://www.rfc-editor.org/rfc/rfc8617) | The Authenticated Received Chain (ARC) Protocol |
 | TLS-RPT | [RFC 8460](https://www.rfc-editor.org/rfc/rfc8460) | SMTP TLS Reporting |
 | MTA-STS | [RFC 8461](https://www.rfc-editor.org/rfc/rfc8461) | SMTP MTA Strict Transport Security (MTA-STS) |
@@ -426,6 +428,9 @@ The standards behind the records described above:
 | STARTTLS for SMTP | [RFC 3207](https://www.rfc-editor.org/rfc/rfc3207) | SMTP Service Extension for Secure SMTP over TLS |
 | DNSSEC (required for DANE) | [RFC 4033](https://www.rfc-editor.org/rfc/rfc4033)–[4035](https://www.rfc-editor.org/rfc/rfc4035) | DNS Security Introduction and Requirements |
 
-> Hyena parses DMARC **aggregate** reports (RFC 7489) and TLS-RPT reports
-> (RFC 8460). DMARC **forensic/failure** reports (`ruf=`) are a separate,
-> rarely-sent format and are not consumed by Hyena.
+> Hyena parses DMARC **aggregate** reports (RFC 7489), TLS-RPT reports
+> (RFC 8460), and DMARC **forensic/failure** reports (`ruf=`, AFRF per
+> [RFC 6591](https://www.rfc-editor.org/rfc/rfc6591)). Forensic reports are a
+> separate, rarely-sent format (many receivers never emit them for privacy
+> reasons); when they do arrive, Hyena stores a redacted sample per failing
+> message and surfaces it in the dashboard's **Forensic reports** panel.

@@ -117,7 +117,23 @@
     if (checked('dmarc-fo-s')) fo.push('s');
     if (checked('dmarc-fo-0')) fo.push('0');
     if (fo.length) t.push('fo=' + fo.join(':'));
-    return zoneLine('_dmarc.' + domain(), t.join('; '));
+    var dom = domain();
+    var lines = [zoneLine('_dmarc.' + dom, t.join('; '))];
+
+    // RFC 7489 7.1: if any rua/ruf address is on a different domain, that domain
+    // must authorize receiving our reports via a _report._dmarc record.
+    var ext = {};
+    rua.concat(ruf).forEach(function (u) {
+      var m = u.match(/^mailto:[^@]+@([^!,\s]+)/i);
+      if (m) {
+        var d = m[1].toLowerCase().replace(/\.$/, '');
+        if (d && d !== dom) ext[d] = 1;
+      }
+    });
+    Object.keys(ext).sort().forEach(function (d) {
+      lines.push(zoneLine(dom + '._report._dmarc.' + d, 'v=DMARC1;'));
+    });
+    return lines.join('\n');
   }
 
   // ---------------------------------------------------------------- DKIM
@@ -198,10 +214,27 @@
 
   // ---------------------------------------------------------------- TLS-RPT
   function buildTLS() {
-    var ruas = mailtoList('tls-mailto');
+    var dom = domain();
+    var mailtos = mailtoList('tls-mailto');
+    var ruas = mailtos.slice();
     list('tls-https').forEach(function (u) { ruas.push(u); });
     var txt = 'v=TLSRPTv1; rua=' + ruas.join(',');
-    return zoneLine('_smtp._tls.' + domain(), txt);
+    var lines = [zoneLine('_smtp._tls.' + dom, txt)];
+
+    // RFC 8460 3: off-domain mailto destinations need an authorization record
+    // published by the external domain.
+    var ext = {};
+    mailtos.forEach(function (u) {
+      var m = u.match(/^mailto:[^@]+@([^!,\s]+)/i);
+      if (m) {
+        var d = m[1].toLowerCase().replace(/\.$/, '');
+        if (d && d !== dom) ext[d] = 1;
+      }
+    });
+    Object.keys(ext).sort().forEach(function (d) {
+      lines.push(zoneLine(dom + '._report._smtp._tls.' + d, 'v=TLSRPTv1;'));
+    });
+    return lines.join('\n');
   }
 
   // ---------------------------------------------------------------- MTA-STS
@@ -228,12 +261,21 @@
     return { dns: dns, policy: policy.join('\n') };
   }
 
+  // ---------------------------------------------------------------- BIMI
+  function buildBIMI() {
+    var sel = val('bimi-selector') || 'default';
+    var t = ['v=BIMI1'];
+    var l = val('bimi-l'); if (l) t.push('l=' + l);
+    var a = val('bimi-a'); if (a) t.push('a=' + a);
+    return zoneLine(sel + '._bimi.' + domain(), t.join('; '));
+  }
+
   // ---------------------------------------------------------------- combined
   // A section is included in the combined output once its form has been touched.
   var entries = {};              // type -> record text
   var touched = {};             // type -> true once edited
-  var ORDER = ['SPF', 'DKIM', 'DMARC', 'TLS-RPT', 'MTA-STS'];
-  var OUT = { 'SPF': 'spf-out', 'DKIM': 'dkim-out', 'DMARC': 'dmarc-out', 'TLS-RPT': 'tls-out', 'MTA-STS': 'mta-out' };
+  var ORDER = ['SPF', 'DKIM', 'DMARC', 'TLS-RPT', 'MTA-STS', 'BIMI'];
+  var OUT = { 'SPF': 'spf-out', 'DKIM': 'dkim-out', 'DMARC': 'dmarc-out', 'TLS-RPT': 'tls-out', 'MTA-STS': 'mta-out', 'BIMI': 'bimi-out' };
 
   function autoGrow(el) {
     el.style.height = 'auto';
@@ -262,6 +304,7 @@
     var mta = buildMTA();
     document.getElementById('mta-out').value = mta.dns;
     document.getElementById('mta-policy').value = mta.policy;
+    document.getElementById('bimi-out').value = buildBIMI();
   }
 
   // Copy the current record of every touched section into the combined output.
@@ -371,23 +414,149 @@
 
   });
 
-  // Pull the TXT value(s) out of a generated zone line (handles chunked keys).
+  // Pull the TXT value out of a generated zone line (handles chunked keys).
+  // Only the first line is used - DMARC may append external authorization
+  // records on following lines, which must not be sent as the record value.
   function extractTxt(id) {
     var el = document.getElementById(id);
     if (!el) return '';
-    var m = el.value.match(/"([^"]*)"/g);
+    var first = el.value.split('\n')[0];
+    var m = first.match(/"([^"]*)"/g);
     return m ? m.map(function (x) { return x.slice(1, -1); }).join('') : '';
   }
 
   // Build the provided-records map (only for touched sections) and delegate to
   // the shared validation widget (js/validate.js).
   function verifyRecords() {
+    // Was the form empty (nothing selected) when the check started?
+    var wasEmpty = Object.keys(touched).length === 0;
     var provided = {};
     [['spf', 'spf-out', 'SPF'], ['dkim', 'dkim-out', 'DKIM'],
      ['dmarc', 'dmarc-out', 'DMARC'], ['tlsrpt', 'tls-out', 'TLS-RPT'],
      ['mtasts', 'mta-out', 'MTA-STS']].forEach(function (p) {
       provided[p[0]] = touched[p[2]] ? extractTxt(p[1]) : '';
     });
-    HyenaValidate.run(val('g-domain'), provided, (val('dkim-selector') || 'default'));
+    HyenaValidate.run(val('g-domain'), {
+      provided: provided,
+      dkimSelector: (val('dkim-selector') || 'default'),
+      bimi: { selector: (val('bimi-selector') || 'default'),
+              record: touched['BIMI'] ? extractTxt('bimi-out') : '' },
+      // When the forms were empty, pre-fill them from what DNS returned.
+      onResults: function (results) { if (wasEmpty) prefillFromResults(results); }
+    });
+  }
+
+  // ---- pre-fill the generator forms from the published records ----
+  function setVal(id, v) { var el = document.getElementById(id); if (el) el.value = (v == null ? '' : v); }
+  function setChk(id, b) { var el = document.getElementById(id); if (el) el.checked = !!b; }
+  function setSel(id, v) {
+    var el = document.getElementById(id); if (!el) return;
+    for (var i = 0; i < el.options.length; i++) if (el.options[i].value === v) { el.value = v; return; }
+  }
+  function pub(results, type) {
+    var r = results && results[type]; if (!r) return '';
+    if (r.published && r.published.length) return r.published[0];
+    return r.record || '';
+  }
+
+  function prefillFromResults(results) {
+    var filled = [];
+
+    // SPF
+    var spf = pub(results, 'spf');
+    if (spf) {
+      var ip4 = [], ip6 = [], inc = [], hasA = false, hasMX = false, allSel = '-all';
+      spf.split(/\s+/).forEach(function (term) {
+        if (/^v=spf1$/i.test(term) || term === '') return;
+        var q = (term.match(/^([+\-~?])/) || [])[1] || '';
+        var t = term.replace(/^[+\-~?]/, '');
+        var m;
+        if (/^a$/i.test(t)) hasA = true;
+        else if (/^mx$/i.test(t)) hasMX = true;
+        else if ((m = t.match(/^ip4:(.+)/i))) ip4.push(m[1]);
+        else if ((m = t.match(/^ip6:(.+)/i))) ip6.push(m[1]);
+        else if ((m = t.match(/^include:(.+)/i))) inc.push(m[1]);
+        else if (/^all$/i.test(t)) allSel = (q || '+') + 'all';
+        else if ((m = t.match(/^redirect=(.+)/i))) { allSel = 'redirect'; setVal('spf-redirect', m[1]); }
+      });
+      setChk('spf-a', hasA); setChk('spf-mx', hasMX);
+      setVal('spf-ip4', ip4.join('\n')); setVal('spf-ip6', ip6.join('\n'));
+      setVal('spf-include', inc.join('\n')); setSel('spf-all', allSel);
+      document.querySelectorAll('.spf-provider').forEach(function (cb) {
+        var vals = cb.value.split(/[\s,]+/).filter(Boolean);
+        cb.checked = vals.length > 0 && vals.every(function (v) { return inc.indexOf(v) !== -1; });
+      });
+      filled.push('SPF');
+    }
+
+    // DMARC
+    var dmarc = pub(results, 'dmarc');
+    if (dmarc) {
+      var tg = {};
+      dmarc.split(/;/).forEach(function (p) {
+        var m = p.trim().match(/^(\w+)\s*=\s*(.*)$/); if (m) tg[m[1].toLowerCase()] = m[2].trim();
+      });
+      setSel('dmarc-p', tg.p || 'none'); setSel('dmarc-sp', tg.sp || '');
+      setVal('dmarc-rua', (tg.rua || '').replace(/mailto:/gi, ''));
+      setVal('dmarc-ruf', (tg.ruf || '').replace(/mailto:/gi, ''));
+      setSel('dmarc-adkim', (tg.adkim || 'r').toLowerCase());
+      setSel('dmarc-aspf', (tg.aspf || 'r').toLowerCase());
+      setVal('dmarc-pct', tg.pct || ''); setVal('dmarc-ri', tg.ri || '');
+      var fo = (tg.fo || '').split(':');
+      setChk('dmarc-fo-1', fo.indexOf('1') !== -1); setChk('dmarc-fo-d', fo.indexOf('d') !== -1);
+      setChk('dmarc-fo-s', fo.indexOf('s') !== -1); setChk('dmarc-fo-0', fo.indexOf('0') !== -1);
+      filled.push('DMARC');
+    }
+
+    // TLS-RPT
+    var tls = pub(results, 'tlsrpt');
+    if (tls) {
+      var mt = (tls.match(/rua=\s*([^;]+)/i) || [])[1] || '';
+      var mailtos = [], https = [];
+      mt.split(/\s*,\s*/).forEach(function (u) {
+        if (/^mailto:/i.test(u)) mailtos.push(u.replace(/^mailto:/i, ''));
+        else if (/^https:/i.test(u)) https.push(u);
+      });
+      setVal('tls-mailto', mailtos.join(', ')); setVal('tls-https', https.join(', '));
+      filled.push('TLS-RPT');
+    }
+
+    // MTA-STS (id from TXT; mode/mx/max_age from the policy checks)
+    var mta = pub(results, 'mtasts');
+    if (mta) {
+      var id = (mta.match(/id=\s*([A-Za-z0-9]+)/i) || [])[1]; if (id) setVal('mta-id', id);
+      (results.mtasts.checks || []).forEach(function (c) {
+        if (c.name === 'policy-mode' && c.found) setSel('mta-mode', String(c.found));
+        if (c.name === 'policy-max-age' && c.found) setVal('mta-maxage', String(c.found));
+        if (c.name === 'policy-mx' && Array.isArray(c.found)) setVal('mta-mx', c.found.join('\n'));
+      });
+      filled.push('MTA-STS');
+    }
+
+    // BIMI
+    var bimi = pub(results, 'bimi');
+    if (bimi) {
+      var l = (bimi.match(/\bl=\s*([^;]+)/i) || [])[1];
+      var a = (bimi.match(/\ba=\s*([^;]+)/i) || [])[1];
+      if (l) setVal('bimi-l', l.trim()); if (a) setVal('bimi-a', a.trim());
+      filled.push('BIMI');
+    }
+
+    // DKIM: fill options we can read (the key itself is secret / not published).
+    var dkim = pub(results, 'dkim');
+    if (dkim) {
+      var k = (dkim.match(/\bk=\s*(\w+)/i) || [])[1];
+      if (/ed25519/i.test(k || '')) setSel('dkim-keytype', 'ed25519');
+      setChk('dkim-h', /\bh=\s*[^;]*sha256/i.test(dkim));
+      setChk('dkim-s-email', /\bs=\s*[^;]*email/i.test(dkim));
+      var tflags = ((dkim.match(/\bt=\s*([a-z:]+)/i) || [])[1] || '').split(':');
+      setChk('dkim-t-y', tflags.indexOf('y') !== -1);
+      setChk('dkim-t-s', tflags.indexOf('s') !== -1);
+    }
+
+    // Regenerate previews and populate the combined output for filled sections.
+    updateAll();
+    filled.forEach(function (t) { touched[t] = true; });
+    commitTouched();
   }
 })();

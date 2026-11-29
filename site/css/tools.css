@@ -20,9 +20,8 @@
 .gen-card .rfc { color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
 .gen-card .hint { color: var(--muted); font-size: 13.5px; margin: 6px 0 18px; }
 
-/* Combined card (sticky top) */
-.combined-card { position: sticky; top: 70px; z-index: 20; border-color: #3a4756;
-  box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+/* Combined card (stays at the top of the page, scrolls normally) */
+.combined-card { border-color: #3a4756; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
 
 /* Form fields */
 .field { margin-bottom: 15px; }
@@ -140,4 +139,4 @@ textarea.combined-area { min-height: 120px; color: #d7e0ea; }
   font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace; }
 .note code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; color: #ffd79a; }
 
-@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } .combined-card { position: static; } }
+@media (max-width: 720px) { .grid2 { grid-template-columns: 1fr; } }

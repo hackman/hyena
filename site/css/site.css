@@ -212,6 +212,8 @@ pre, code { font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Conso
 .doc-content a { color: var(--accent-2); }
 .doc-content code { background: var(--panel-2); border: 1px solid var(--border); border-radius: 5px;
   padding: 1px 6px; font-size: 13.5px; color: #ffd79a; }
+.doc-content .ascii-art { margin: 16px 0; overflow-x: auto; }
+.doc-content .ascii-art svg { display: block; max-width: 100%; height: auto; }
 .doc-content pre { background: #0b0f14; border: 1px solid var(--border); border-radius: 10px;
   padding: 15px 16px; overflow-x: auto; }
 .doc-content pre code { background: none; border: none; padding: 0; color: #cbd5e1; font-size: 13.5px; line-height: 1.6; }

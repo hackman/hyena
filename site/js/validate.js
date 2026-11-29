@@ -53,7 +53,7 @@
   }
   function renderVerify(results) {
     var order = [['spf', 'SPF'], ['dkim', 'DKIM'], ['dmarc', 'DMARC'],
-                 ['tlsrpt', 'TLS-RPT'], ['mtasts', 'MTA-STS']];
+                 ['tlsrpt', 'TLS-RPT'], ['mtasts', 'MTA-STS'], ['bimi', 'BIMI']];
     var h = '';
     order.forEach(function (o) {
       var r = results[o[0]];
@@ -71,10 +71,26 @@
     return h || '<div class="note">No results.</div>';
   }
 
-  // run(domain, provided, selector)
-  //   provided: optional map { spf, dkim, dmarc, tlsrpt, mtasts } of values to
-  //   compare against DNS (empty/omitted -> just report what is published).
-  function run(domain, provided, selector) {
+  // CSRF double-submit: GET base/token (sets a cookie + returns token), then
+  // POST base with the token echoed in the header.
+  function postCheck(base, payload) {
+    return fetch(base + '/token', { credentials: 'same-origin' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (t) {
+        return fetch(base, {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': t.csrf },
+          body: JSON.stringify(payload)
+        });
+      })
+      .then(function (r) { return r.json(); });
+  }
+
+  // run(domain, opts)
+  //   opts = { provided:{spf,dkim,dmarc,tlsrpt,mtasts}, dkimSelector,
+  //            bimi:{selector, record} }  (all optional)
+  function run(domain, opts) {
+    opts = opts || {};
     domain = (domain || '').trim().replace(/\.+$/, '');
     openModal();
     var status = document.getElementById('verify-status');
@@ -87,31 +103,34 @@
     }
     if (status) status.textContent = 'Checking live DNS & HTTPS\u2026';
 
-    fetch(VALIDATE_URL + '/token', { credentials: 'same-origin' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (t) {
-        var payload = { domain: domain, dkim_selector: (selector || 'default') };
-        ['spf', 'dkim', 'dmarc', 'tlsrpt', 'mtasts'].forEach(function (k) {
-          payload[k] = (provided && provided[k]) ? provided[k] : '';
-        });
-        return fetch(VALIDATE_URL, {
-          method: 'POST', credentials: 'same-origin',
-          headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': t.csrf },
-          body: JSON.stringify(payload)
-        });
-      })
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        if (data.error) {
-          if (status) { status.textContent = 'Error: ' + data.error; status.classList.add('over'); }
-          return;
-        }
-        if (status) status.textContent = 'Checked \u00b7 resolver ' + (data.resolver || '');
-        if (out) out.innerHTML = renderVerify(data.results || {});
-      })
-      .catch(function (e) {
-        if (status) { status.textContent = 'Could not reach the validation API (' + e.message + ').'; status.classList.add('over'); }
-      });
+    var provided = opts.provided || {};
+    var vpayload = { domain: domain, dkim_selector: (opts.dkimSelector || 'default') };
+    ['spf', 'dkim', 'dmarc', 'tlsrpt', 'mtasts'].forEach(function (k) {
+      vpayload[k] = provided[k] || '';
+    });
+    var bimi = opts.bimi || {};
+    var bpayload = { domain: domain, selector: (bimi.selector || 'default'), record: (bimi.record || '') };
+
+    Promise.all([
+      postCheck('/validate', vpayload).catch(function () { return null; }),
+      postCheck('/bimi', bpayload).catch(function () { return null; })
+    ]).then(function (arr) {
+      var v = arr[0], b = arr[1];
+      if (!v && !b) {
+        if (status) { status.textContent = 'Could not reach the validation API.'; status.classList.add('over'); }
+        return;
+      }
+      var results = (v && v.results) || {};
+      if (b && b.results && b.results.bimi) results.bimi = b.results.bimi;
+      if (!Object.keys(results).length) {
+        var err = (v && v.error) || (b && b.error) || 'no results';
+        if (status) { status.textContent = 'Error: ' + err; status.classList.add('over'); }
+        return;
+      }
+      if (status) status.textContent = 'Checked \u00b7 resolver ' + ((v && v.resolver) || (b && b.resolver) || '');
+      if (out) out.innerHTML = renderVerify(results);
+      if (typeof opts.onResults === 'function') { try { opts.onResults(results); } catch (e) {} }
+    });
   }
 
   document.addEventListener('DOMContentLoaded', function () {

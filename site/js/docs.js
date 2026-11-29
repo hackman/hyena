@@ -202,6 +202,7 @@
       return r.text();
     }).then(function (md) {
       contentEl.innerHTML = mdToHtml(md);
+      artToSvg(contentEl);     // colourise ASCII-art diagrams -> SVG
       if (window.HyenaSite) window.HyenaSite.addCopyButtons(contentEl);
       if (tocEl) buildToc(contentEl, tocEl);
       if (location.hash) {
@@ -211,6 +212,68 @@
     }).catch(function (e) {
       contentEl.innerHTML = '<p class="doc-loading">Could not load this document (' +
         escapeHtml(e.message) + ').</p>';
+    });
+  }
+
+  // -------- ASCII art -> colourful SVG --------
+  var ART_RE = /[\u2500-\u257F\u2190-\u21FF\u25A0-\u25FF\u279C]/;
+  var ART_COL = { box: '#58a6ff', arr: '#f6a609', num: '#3fb950', txt: '#cdd7e1', pun: '#8b98a8' };
+  function charClass(ch) {
+    if (/[\u2500-\u257F]/.test(ch)) return 'box';
+    if (/[\u2190-\u21FF\u25A0-\u25FF\u279C]/.test(ch)) return 'arr';
+    if (/[0-9]/.test(ch)) return 'num';
+    if (/[A-Za-z]/.test(ch)) return 'txt';
+    return 'pun';
+  }
+
+  function asciiToSvg(text) {
+    var lines = text.replace(/\r/g, '').replace(/\s+$/, '').split('\n');
+    while (lines.length && lines[0].trim() === '') lines.shift();
+    while (lines.length && lines[lines.length - 1].trim() === '') lines.pop();
+    if (!lines.length) return null;
+    var maxLen = 0;
+    lines.forEach(function (l) { if (l.length > maxLen) maxLen = l.length; });
+    var cw = 8.4, lh = 18, fs = 14, padX = 16, padY = 14;
+    var w = Math.ceil(maxLen * cw + padX * 2);
+    var h = Math.ceil(lines.length * lh + padY * 2);
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + w + ' ' + h +
+      '" width="' + w + '" height="' + h + '" role="img" preserveAspectRatio="xMinYMid meet">';
+    svg += '<rect x="0" y="0" width="' + w + '" height="' + h + '" rx="10" fill="#0b0f14" stroke="#2a3441"/>';
+    svg += '<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" ' +
+      'font-size="' + fs + '" xml:space="preserve">';
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+      if (line === '') continue;
+      var y = (padY + i * lh + fs * 0.8).toFixed(1);
+      svg += '<text x="' + padX + '" y="' + y + '" xml:space="preserve">';
+      // group consecutive characters of the same colour class into one tspan
+      var runs = [], cur = null;
+      for (var j = 0; j < line.length; j++) {
+        var cls = charClass(line[j]);
+        if (cur && cur.cls === cls) cur.s += line[j];
+        else { cur = { cls: cls, s: line[j] }; runs.push(cur); }
+      }
+      for (var k = 0; k < runs.length; k++) {
+        svg += '<tspan fill="' + ART_COL[runs[k].cls] + '">' + escapeHtml(runs[k].s) + '</tspan>';
+      }
+      svg += '</text>';
+    }
+    svg += '</g></svg>';
+    return svg;
+  }
+
+  // Replace any <pre> that contains box-drawing/arrow art with an SVG version.
+  function artToSvg(root) {
+    root.querySelectorAll('pre').forEach(function (pre) {
+      var code = pre.querySelector('code') || pre;
+      var text = code.textContent || '';
+      if (!ART_RE.test(text)) return;
+      var svg = asciiToSvg(text);
+      if (!svg) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'ascii-art';
+      wrap.innerHTML = svg;
+      pre.parentNode.replaceChild(wrap, pre);
     });
   }
 

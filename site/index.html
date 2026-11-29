@@ -104,14 +104,14 @@
         <div class="code-card">
           <div class="bar"><i></i><i></i><i></i></div>
           <pre><code><span class="tok-c"># 1. configure</span>
-cp config/hyena.ini.example config/hyena.ini
+cp config/hyena.conf.example config/hyena.conf
 <span class="tok-c"># edit mailbox + database settings</span>
 
 <span class="tok-c"># 2. fetch report mails + extract</span>
-perl bin/hyena-fetch.pl --config config/hyena.ini
+perl bin/hyena-fetch.pl --config config/hyena.conf
 
 <span class="tok-c"># 3. parse into the database</span>
-perl bin/hyena-parse.pl --config config/hyena.ini</code></pre>
+perl bin/hyena-parse.pl --config config/hyena.conf</code></pre>
         </div>
         <div class="code-card">
           <div class="bar"><i></i><i></i><i></i></div>
@@ -120,7 +120,7 @@ location /api/ {
     fastcgi_pass  unix:/run/fcgiwrap.socket;
     include       fastcgi_params;
     fastcgi_param SCRIPT_FILENAME /opt/hyena/bin/hyena-api.pl;
-    fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.ini;
+    fastcgi_param HYENA_CONFIG    /opt/hyena/config/hyena.conf;
 }</code></pre>
         </div>
       </div>

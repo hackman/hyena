@@ -1,21 +1,17 @@
-#!/usr/bin/perl
+#!/usr/bin/perl -T
 # =====================================================================
 # Hyena DMARC Reporting Suite - Part 3: API
 # VERSION 1.0.0
-# Copyright (C) 2025 Marian Marinov <mm@yuhu.biz>
+# Copyright (C) 2025-2026 Marian Marinov <mm@yuhu.biz>
 # Licensed under the GNU General Public License v2 - see the LICENSE file.
 #
-# JSON API ONLY. This is NOT a web server. It is designed to run as a
-# CGI/FastCGI application behind a real web server via fcgiwrap (or any
-# similar mechanism such as spawn-fcgi, Apache mod_fcgid, lighttpd, etc).
-#
-# The front-end static files in web/ must be served by your web server.
-# Point a location (e.g. /api) at this script through fcgiwrap.
+# This API is designed to run as a CGI/FastCGI application behind a 
+# real web server via fcgiwrap (or any similar mechanism such as spawn-fcgi, 
+# Apache mod_fcgid, lighttpd, etc).
 #
 # Deployment notes:
 #   * Config path is taken from the HYENA_CONFIG environment variable
 #     (set it in the web-server/fcgiwrap environment), or --config on CLI.
-#   * Plain CGI mode is used by default (this is what fcgiwrap expects).
 #   * Set HYENA_FASTCGI=1 (and have FCGI.pm installed) to run as a native
 #     FastCGI responder loop instead, e.g. under spawn-fcgi.
 #
@@ -23,8 +19,11 @@
 #   location /api/ {
 #       fastcgi_pass unix:/run/fcgiwrap.socket;
 #       include fastcgi_params;
+#		fastcgi_split_path_info ^(/api)(/.*)$;
+#		fastcgi_param SCRIPT_NAME     /api;
 #       fastcgi_param SCRIPT_FILENAME /path/to/bin/hyena-api.pl;
-#       fastcgi_param HYENA_CONFIG   /path/to/config/hyena.ini;
+#       fastcgi_param HYENA_CONFIG    /path/to/config/hyena.conf;
+#		fastcgi_param PATH_INFO       $fastcgi_path_info;
 #   }
 #
 # Endpoints:
@@ -36,25 +35,35 @@
 # =====================================================================
 use strict;
 use warnings;
-use FindBin qw($RealBin);
-use lib "$RealBin/../lib";
-use lib "$ENV{HOME}/perl5/lib/perl5";
+
+BEGIN {
+    $ENV{PATH} = '/usr/bin:/bin';
+    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
+}
+use FindBin ();
+use lib do { my ($d) = ($FindBin::RealBin =~ m{\A(.+)\z}s); "$d/../lib" };
+use lib do { my ($h) = (($ENV{HOME} // '') =~ m{\A(.+)\z}s); defined $h ? "$h/perl5/lib/perl5" : () };
 use Getopt::Long;
 use POSIX qw(strftime);
-use JSON::XS;
+use JSON::XS ();
 
 use Hyena::Config;
 use Hyena::DB;
 
-our $VERSION = '1.0.0';
+our $VERSION = '1.0.1';
 
-my $config_file = $ENV{HYENA_CONFIG} || "$RealBin/../config/hyena.ini";
-my ($help, $opt_fastcgi);
+my $config_file = $ENV{HYENA_CONFIG} || "$FindBin::RealBin/../config/hyena.conf";
+my ($help, $opt_fastcgi, $opt_debug);
 GetOptions(
     'config=s'  => \$config_file,
     'fastcgi'   => \$opt_fastcgi,
+    'debug'     => \$opt_debug,
     'help'      => \$help,
 ) or die "Bad options\n";
+
+# Untaint the operator-supplied config path (used only to open a local file).
+($config_file) = ($config_file =~ m{\A([\w./-]+)\z})
+    or die "Unsafe config path\n";
 
 if ($help) {
     print <<"USAGE";
@@ -62,9 +71,15 @@ Hyena API (CGI/FastCGI) v$VERSION
 
 This is an API only - run it behind a web server via fcgiwrap or similar.
 
-  --config FILE   Path to hyena.ini (or set HYENA_CONFIG env var)
+  --config FILE   Path to hyena.conf (or set HYENA_CONFIG env var)
   --fastcgi       Run as a native FastCGI responder loop (needs FCGI.pm;
                   or set HYENA_FASTCGI=1). Default is plain CGI (fcgiwrap).
+  --debug         Log each request to STDERR (also HYENA_DEBUG=1 / [api]
+                  debug=1). NOTE: some fcgiwrap builds 502 on any CGI stderr,
+                  so leave this OFF behind fcgiwrap.
+
+Diagnostics are silent by default so the plain-CGI path emits nothing on
+STDERR (required for fcgiwrap compatibility).
 USAGE
     exit 0;
 }
@@ -74,17 +89,17 @@ my $cfg = Hyena::Config->new($config_file);
 my $api = $cfg->section('api');
 my $auth_token = $api->{auth_token} || '';
 
-my $json = JSON::XS->new->canonical->utf8;
+# Per-request diagnostics are OFF by default. Many fcgiwrap builds (e.g. 1.1.0)
+# treat ANY CGI stderr output as a fatal error and return 502, so we stay
+# silent unless explicitly asked (--debug, HYENA_DEBUG=1, or [api] debug=1).
+my $DEBUG = ($opt_debug || $ENV{HYENA_DEBUG} || ($api->{debug} // 0)) ? 1 : 0;
 
-# The database is connected lazily (see ensure_db) so that a DB/permission
-# problem produces a clean JSON 500 instead of crashing the FastCGI worker.
-# In FastCGI mode the handle is cached and reused across requests.
+my $json = JSON::XS->new->canonical->utf8;
 my $db;
 my $dbh;
 
 $SIG{PIPE} = 'IGNORE';
 
-# Returns the live DB handle, or undef + sets $@ on failure.
 sub ensure_db {
     return $dbh if $dbh;
     my $ok = eval {
@@ -115,7 +130,6 @@ if ($use_fastcgi) {
         };
     }
 } else {
-    # Plain CGI (fcgiwrap / mod_cgi): handle the single current request.
     eval { handle_request(); 1 } or do {
         warn "request error: $@";
         send_json(500, { error => 'internal error' });
@@ -123,9 +137,6 @@ if ($use_fastcgi) {
 }
 exit 0;
 
-# ---------------------------------------------------------------------
-
-# Handle a single CGI/FastCGI request using the %ENV request environment.
 sub handle_request {
     my $method = $ENV{REQUEST_METHOD} || 'GET';
 
@@ -217,10 +228,14 @@ sub handle_request {
     if ($ep eq '/tls-extent') {
         return send_json(200, api_tls_extent(\%params));
     }
+    if ($ep eq '/forensic') {
+        return send_json(200, api_forensic(\%params));
+    }
+    if ($ep eq '/forensic-report') {
+        return send_json(200, api_forensic_report(\%params));
+    }
     return send_json(404, { error => 'not found', path => $path });
 }
-
-# ------------------------- data access -------------------------------
 
 sub date_bounds {
     my ($p) = @_;
@@ -234,6 +249,45 @@ sub date_bounds {
 
 # Overall data extent for a domain (ignores the date range) - used by the UI to
 # auto-pick a sensible default window when the last 7 days are sparse.
+# ----------------------- DMARC forensic (RUF) ------------------------
+sub api_forensic {
+    my ($p) = @_;
+    my ($from, $to) = date_bounds($p);
+    my @w = ('arrival_date >= ?', 'arrival_date <= ?');
+    my @args = ($from, $to);
+    if ($p->{domain} && $p->{domain} ne '' && lc($p->{domain}) ne 'all') {
+        push @w, 'reported_domain = ?';
+        push @args, $p->{domain};
+    }
+    my $where = 'WHERE ' . join(' AND ', @w);
+    my $rows = $dbh->selectall_arrayref(qq{
+        SELECT id, reported_domain, arrival_date, source_ip, original_from,
+               original_subject, spf_result, dkim_result, dmarc_result,
+               auth_failure, delivery_result
+        FROM forensic_reports
+        $where
+        ORDER BY arrival_date DESC, id DESC
+    }, { Slice => {} }, @args);
+    for my $r (@$rows) {
+        $r->{date} = $r->{arrival_date}
+            ? strftime('%Y-%m-%d %H:%M', localtime($r->{arrival_date})) : '';
+    }
+    return { rows => $rows || [] };
+}
+
+sub api_forensic_report {
+    my ($p) = @_;
+    my $id = $p->{id};
+    return { error => 'missing or invalid id' } unless defined $id && $id =~ /^\d+$/;
+    my $r = $dbh->selectrow_hashref('SELECT * FROM forensic_reports WHERE id = ?', undef, $id);
+    return { error => 'report not found' } unless $r;
+    $r->{date} = $r->{arrival_date}
+        ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{arrival_date})) : '';
+    $r->{imported_at_str} = $r->{imported_at}
+        ? strftime('%Y-%m-%d %H:%M:%S', localtime($r->{imported_at})) : '';
+    return { report => $r };
+}
+
 sub api_extent {
     my ($p) = @_;
     my (@w, @args);
@@ -708,6 +762,7 @@ sub status_text {
 # Diagnostics go to STDERR so they land in the web-server error log and never
 # corrupt the CGI response on STDOUT.
 sub logmsg {
+    return unless $DEBUG;   # silent by default - see $DEBUG note above
     my ($m) = @_;
     my $ts = strftime('%Y-%m-%d %H:%M:%S', localtime);
     print STDERR "[hyena-api $ts] $m\n";

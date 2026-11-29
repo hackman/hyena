@@ -34,7 +34,9 @@ sub validate_bimi {
     my @txt  = $res->txt($host);
     my @bimi = grep { /\Av=BIMI1\b/i } @txt;
 
-    if (@bimi == 0)   { push @checks, chk('published', 'error', "No BIMI record at $host", (@txt ? \@txt : undef)); }
+    # BIMI is optional, so a missing record is only a warning. A record that IS
+    # present but broken (multiple records, bad logo/VMC, etc.) is an error.
+    if (@bimi == 0)   { push @checks, chk('missing', 'warning', "No BIMI record at $host (BIMI is optional)", (@txt ? \@txt : undef)); }
     elsif (@bimi > 1) { push @checks, chk('published', 'error', 'Multiple BIMI records (must be one)', \@bimi); }
     else              { push @checks, chk('published', 'ok', "BIMI record published at $host", $bimi[0]); }
 

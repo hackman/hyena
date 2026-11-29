@@ -149,14 +149,22 @@
       return;
     }
 
-    // max per-series value (lines overlap; not stacked)
-    let max = 0;
+    // Per-series value, on either the left (default) or a secondary right axis
+    // (series flagged axis:'right'). Lines overlap; they are not stacked.
+    const hasRight = SERIES.some(function (s) { return s.axis === 'right'; });
+    let maxL = 0, maxR = 0;
     for (const d of data) {
-      for (const s of SERIES) { const v = d[s.key] || 0; if (v > max) max = v; }
+      for (const s of SERIES) {
+        const v = d[s.key] || 0;
+        if (s.axis === 'right') { if (v > maxR) maxR = v; }
+        else if (v > maxL) maxL = v;
+      }
     }
-    max = niceMax(max);
+    maxL = niceMax(maxL);
+    maxR = niceMax(maxR);
+    const maxFor = function (s) { return s.axis === 'right' ? maxR : maxL; };
 
-    // grid + y axis
+    // grid + left y axis
     ctx.strokeStyle = '#2c3744';
     ctx.fillStyle = '#8b98a8';
     ctx.font = '11px sans-serif';
@@ -164,7 +172,6 @@
     ctx.textBaseline = 'middle';
     const ticks = 4;
     for (let i = 0; i <= ticks; i++) {
-      const v = max * i / ticks;
       const yy = pad.top + plotH - (plotH * i / ticks);
       ctx.beginPath();
       ctx.moveTo(pad.left, yy);
@@ -172,7 +179,18 @@
       ctx.globalAlpha = 0.5;
       ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.fillText(formatNum(v), pad.left - 8, yy);
+      ctx.fillText(formatNum(maxL * i / ticks), pad.left - 8, yy);
+    }
+    // right y axis labels (secondary scale)
+    if (hasRight) {
+      ctx.textAlign = 'left';
+      const rc = (SERIES.find(function (s) { return s.axis === 'right'; }) || {}).color || '#8b98a8';
+      ctx.fillStyle = rc;
+      for (let i = 0; i <= ticks; i++) {
+        const yy = pad.top + plotH - (plotH * i / ticks);
+        ctx.fillText(formatNum(maxR * i / ticks), pad.left + plotW + 8, yy);
+      }
+      ctx.fillStyle = '#8b98a8';
     }
 
     // layout helpers for an area/line chart
@@ -180,14 +198,14 @@
     const slot = plotW / n;
     const baseY = pad.top + plotH;
     const cx = (i) => pad.left + slot * (i + 0.5);
-    const cy = (v) => baseY - (Math.max(0, v) / max) * plotH;
+    const cyS = (v, s) => baseY - (Math.max(0, v) / maxFor(s)) * plotH;
 
     // build per-series point lists + hit-test regions
     const pts = SERIES.map(() => []);
     for (let i = 0; i < n; i++) {
       const d = data[i];
       for (let s = 0; s < SERIES.length; s++) {
-        pts[s].push({ x: cx(i), y: cy(d[SERIES[s].key] || 0) });
+        pts[s].push({ x: cx(i), y: cyS(d[SERIES[s].key] || 0, SERIES[s]) });
       }
       this.bars.push({ x: pad.left + slot * i, w: slot, date: d.date, datum: d });
     }

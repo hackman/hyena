@@ -158,6 +158,18 @@ table.data thead th.sorted-desc::after { content: " ▼"; color: var(--accent); 
 table.data tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 table.data tbody tr:hover { background: var(--panel-2); }
 table.data td.num { text-align: right; }
+/* ARF view */
+.arf-breakdowns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 900px) { .arf-breakdowns { grid-template-columns: 1fr; } }
+.data td.row-active { color: var(--accent); font-weight: 600; }
+.arf-filter { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px;
+  font-size: 12px; font-weight: 500; color: var(--accent);
+  background: rgba(246,166,9,.12); border: 1px solid rgba(246,166,9,.4);
+  border-radius: 999px; padding: 2px 6px 2px 10px; vertical-align: middle; }
+.arf-filter button { background: none; border: none; color: var(--accent); cursor: pointer;
+  font-size: 15px; line-height: 1; padding: 0 2px; }
+.arf-filter button:hover { color: var(--text); }
+
 .bar-cell { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
 .mini-bar { height: 6px; border-radius: 3px; background: var(--border); position: relative; width: 70px; overflow: hidden; }
 .mini-bar > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }

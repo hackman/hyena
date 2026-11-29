@@ -20,6 +20,8 @@
             <button class="rsw active" data-mode="dmarc" role="tab">DMARC</button>
             <span class="rsw-sep">/</span>
             <button class="rsw" data-mode="tls" role="tab">TLS</button>
+            <span class="rsw-sep">/</span>
+            <button class="rsw" data-mode="arf" role="tab">ARF</button>
             <span class="tagline">Reporting</span>
           </div>
         </div>
@@ -240,6 +242,79 @@
           </div>
         </section>
       </div><!-- /viewTls -->
+
+      <div id="viewArf" class="hidden">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>ARF / XARF abuse feedback</h2>
+            <div class="range-label" id="arfRangeLabel"></div>
+          </div>
+          <div class="notice hidden" id="arfRangeNotice"></div>
+          <div class="cards" id="arfCards"></div>
+          <div class="chart-wrap">
+            <div class="legend" id="arfLegend"></div>
+            <canvas id="arfChart" height="320"></canvas>
+            <div class="chart-hint">Reports per day and the number of distinct reporting vendors. Drag to zoom.</div>
+            <div id="arfTooltip" class="tooltip hidden"></div>
+          </div>
+        </section>
+
+        <div class="arf-breakdowns">
+          <section class="panel">
+            <div class="panel-head">
+              <h2>By feedback type</h2>
+              <div class="range-label">Click to filter</div>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="arfTypeTable">
+                <thead><tr>
+                  <th data-key="type" data-type="str">Feedback type</th>
+                  <th data-key="count" data-type="num">Reports</th>
+                  <th data-key="pct" data-type="num">Share</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h2>By reporting vendor</h2>
+              <div class="range-label">Click to filter</div>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="arfVendorTable">
+                <thead><tr>
+                  <th data-key="vendor" data-type="str">Vendor (domain)</th>
+                  <th data-key="count" data-type="num">Reports</th>
+                  <th data-key="pct" data-type="num">Share</th>
+                </tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Reports <span class="arf-filter" id="arfFilterTag" hidden></span></h2>
+            <div class="range-label">Click a report for the full details</div>
+          </div>
+          <div class="table-wrap">
+            <table class="data" id="arfTable">
+              <thead><tr>
+                <th data-key="report_date" data-type="num">Date</th>
+                <th data-key="subject" data-type="str">Subject</th>
+                <th data-key="feedback_type" data-type="str">Type</th>
+                <th data-key="original_from" data-type="str">Orig from</th>
+                <th data-key="original_to" data-type="str">Orig to</th>
+                <th data-key="arrival_date" data-type="num">Arrival date</th>
+              </tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+      </div><!-- /viewArf -->
 
 
       <footer class="footer">

@@ -5,13 +5,15 @@
 
   const API = '';   // same origin
   const state = {
-    mode: 'dmarc',      // 'dmarc' | 'tls'
+    mode: 'dmarc',      // 'dmarc' | 'tls' | 'arf'
     domain: 'all',
     from: null,
     to: null,
     rangeDays: 7,
     autoDefault: true,  // auto-expand the window when the last 7 days are sparse
-    classFilter: null   // DMARC: compliant|forwarded|non-compliant|threat
+    classFilter: null,  // DMARC: compliant|forwarded|non-compliant|threat
+    arfType: null,      // ARF: feedback-type filter for the reports table
+    arfVendor: null     // ARF: reporting-vendor filter for the reports table
   };
 
   const TLS_SERIES = [
@@ -19,8 +21,15 @@
     { key: 'failed',     label: 'Failed',     color: '#f85149' }
   ];
 
+  // ARF: reports/day on the left axis, distinct vendors/day on the right axis.
+  const ARF_SERIES = [
+    { key: 'reports', label: 'Reports',  color: '#f6a609', axis: 'left' },
+    { key: 'vendors', label: 'Vendors',  color: '#58a6ff', axis: 'right' }
+  ];
+
   let chart, senderTable, ipTable, reportsTable, forensicTable;
   let tlsChart, tlsReportsTable, tlsPoliciesTable, tlsFailuresTable;
+  let arfChart, arfTable, arfTypeTable, arfVendorTable;
   let lastSeries = [], lastTotals = {};
 
   document.addEventListener('DOMContentLoaded', init);
@@ -76,6 +85,29 @@
     });
     tlsPoliciesTable = new SortableTable(document.getElementById('tlsPoliciesTable'), renderTlsPolicyRow);
     tlsFailuresTable = new SortableTable(document.getElementById('tlsFailuresTable'), renderTlsFailureRow);
+
+    // ---- ARF view ----
+    arfChart = new HyenaChart(document.getElementById('arfChart'), {
+      tooltip: document.getElementById('arfTooltip'),
+      series: ARF_SERIES,
+      onZoom: function (from, to) {
+        state.from = from; state.to = to;
+        state.autoDefault = false;
+        clearRangeButtons(); clearNotice();
+        loadDashboard();
+      }
+    });
+    arfChart.pad.right = 48;   // room for the secondary (vendors) axis labels
+    renderLegendEl('arfLegend', ARF_SERIES);
+    arfTable = new SortableTable(document.getElementById('arfTable'), renderArfRow, {
+      onRowClick: function (r) { openArfModal(r.id); }
+    });
+    arfTypeTable = new SortableTable(document.getElementById('arfTypeTable'), renderArfTypeRow, {
+      onRowClick: function (r) { toggleArfFilter('type', r.type); }
+    });
+    arfVendorTable = new SortableTable(document.getElementById('arfVendorTable'), renderArfVendorRow, {
+      onRowClick: function (r) { toggleArfFilter('vendor', r.vendor); }
+    });
 
     // report-type switch (DMARC / TLS)
     document.getElementById('reportSwitch').addEventListener('click', function (e) {
@@ -135,8 +167,12 @@
     document.querySelectorAll('#reportSwitch .rsw').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);
     });
+    state.arfType = null; state.arfVendor = null;
     document.getElementById('viewDmarc').classList.toggle('hidden', mode !== 'dmarc');
     document.getElementById('viewTls').classList.toggle('hidden', mode !== 'tls');
+    document.getElementById('viewArf').classList.toggle('hidden', mode !== 'arf');
+    // ARF is global (not per-domain) - hide the domain selector for it.
+    document.getElementById('domainSelect').classList.toggle('hidden', mode === 'arf');
     // Keep the current from/to/rangeDays; just reload the domain list and data
     // for the newly selected interface.
     loadDomains().then(loadDashboard);
@@ -153,7 +189,8 @@
 
     const p = new URLSearchParams();
     if (state.domain && state.domain !== 'all') p.set('domain', state.domain);
-    const extentEp = state.mode === 'tls' ? '/api/tls-extent?' : '/api/extent?';
+    const extentEp = state.mode === 'tls' ? '/api/tls-extent?'
+                   : state.mode === 'arf' ? '/api/arf-extent?' : '/api/extent?';
     getJSON(extentEp + p.toString()).then(function (ext) {
       const auto = computeAutoRange(ext);
       if (auto) {
@@ -282,6 +319,7 @@
   function loadDashboard() {
     updateRangeLabel();
     if (state.mode === 'tls') loadTls();
+    else if (state.mode === 'arf') loadArf();
     else loadDmarc();
   }
 
@@ -351,6 +389,7 @@
     const txt = (state.from || '?') + '  →  ' + (state.to || '?');
     document.getElementById('rangeLabel').textContent = txt;
     document.getElementById('tlsRangeLabel').textContent = txt;
+    document.getElementById('arfRangeLabel').textContent = txt;
   }
 
   function renderLegendEl(id, series) {
@@ -494,6 +533,174 @@
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return y + '-' + m + '-' + day;
+  }
+
+  // ---------------------------------------------------------------- ARF
+  function qsDate() {
+    const p = new URLSearchParams();
+    if (state.from) p.set('from', state.from);
+    if (state.to) p.set('to', state.to);
+    return p.toString();
+  }
+  function qsArf() {
+    let q = qsDate();
+    if (state.arfType)   q += '&feedback_type=' + encodeURIComponent(state.arfType);
+    if (state.arfVendor) q += '&vendor=' + encodeURIComponent(state.arfVendor);
+    return q;
+  }
+
+  function loadArf() {
+    getJSON('/api/arf-summary?' + qsDate()).then(function (res) {
+      renderArfCards(res.total || 0, res.by_feedback_type || [], res.by_vendor || []);
+      arfChart.setData(res.series || []);
+      const tot = res.total || 0;
+      arfTypeTable.setData((res.by_feedback_type || []).map(function (r) {
+        return { type: r.type, count: r.count, pct: tot ? 100 * r.count / tot : 0 };
+      }));
+      arfVendorTable.setData((res.by_vendor || []).map(function (r) {
+        return { vendor: r.vendor, count: r.count, pct: tot ? 100 * r.count / tot : 0 };
+      }));
+    }).catch(function () {
+      renderArfCards(0, [], []); arfChart.setData([]);
+      arfTypeTable.setData([]); arfVendorTable.setData([]);
+    });
+    loadArfReports();
+  }
+
+  function loadArfReports() {
+    getJSON('/api/arf-reports?' + qsArf()).then(function (r) { arfTable.setData(r.rows || []); })
+      .catch(function () { arfTable.setData([]); });
+    renderArfFilterTag();
+  }
+
+  function renderArfCards(total, byType, byVendor) {
+    const topT = byType[0], topV = byVendor[0];
+    const cards = [
+      { cls: 'total', label: 'Total reports', value: total, sub: '' },
+      { cls: 'forwarded', label: 'Feedback types', value: byType.length,
+        sub: topT ? 'top: ' + topT.type + ' (' + topT.count + ')' : '' },
+      { cls: 'threat', label: 'Reporting vendors', value: byVendor.length,
+        sub: topV ? 'top: ' + topV.vendor + ' (' + topV.count + ')' : '' }
+    ];
+    document.getElementById('arfCards').innerHTML = cards.map(function (c) {
+      return '<div class="card ' + c.cls + '"><span class="label">' + esc(c.label) + '</span>' +
+        '<span class="value">' + Number(c.value).toLocaleString() + '</span>' +
+        (c.sub ? '<span class="pct">' + esc(c.sub) + '</span>' : '') + '</div>';
+    }).join('');
+  }
+
+  function arfBar(pct) {
+    return '<span class="bar-cell"><span class="pct-num">' + Number(pct).toFixed(1) + '%</span>' +
+      '<span class="mini-bar pct-mid"><span style="width:' + Math.min(100, pct) + '%"></span></span></span>';
+  }
+  function renderArfTypeRow(r) {
+    const on = state.arfType === r.type ? ' class="row-active"' : '';
+    return '<td' + on + '>' + esc(r.type) + '</td><td class="num">' +
+      Number(r.count).toLocaleString() + '</td><td class="num">' + arfBar(r.pct) + '</td>';
+  }
+  function renderArfVendorRow(r) {
+    const on = state.arfVendor === r.vendor ? ' class="row-active"' : '';
+    return '<td' + on + '>' + esc(r.vendor) + '</td><td class="num">' +
+      Number(r.count).toLocaleString() + '</td><td class="num">' + arfBar(r.pct) + '</td>';
+  }
+
+  function toggleArfFilter(kind, val) {
+    if (kind === 'type')   state.arfType   = (state.arfType === val) ? null : val;
+    if (kind === 'vendor') state.arfVendor = (state.arfVendor === val) ? null : val;
+    loadArfReports();
+    // refresh the breakdown tables so the active row highlight updates
+    arfTypeTable.setData(arfTypeTable.rows);
+    arfVendorTable.setData(arfVendorTable.rows);
+  }
+
+  function renderArfFilterTag() {
+    const el = document.getElementById('arfFilterTag');
+    if (!el) return;
+    const parts = [];
+    if (state.arfType)   parts.push('type: ' + state.arfType);
+    if (state.arfVendor) parts.push('vendor: ' + state.arfVendor);
+    if (!parts.length) { el.hidden = true; el.innerHTML = ''; return; }
+    el.hidden = false;
+    el.innerHTML = esc(parts.join('  ·  ')) + ' <button type="button" id="arfFilterClear" title="Clear filter">&times;</button>';
+    const b = document.getElementById('arfFilterClear');
+    if (b) b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      state.arfType = null; state.arfVendor = null;
+      loadArfReports();
+    arfTypeTable.setData(arfTypeTable.rows);
+    arfVendorTable.setData(arfVendorTable.rows);
+    });
+  }
+
+  function renderArfRow(r) {
+    return '<td>' + esc(r.date) + '</td>' +
+      '<td>' + esc(r.subject) + '</td>' +
+      '<td>' + arfTypeBadge(r.feedback_type) + '</td>' +
+      '<td>' + esc(r.original_from) + '</td>' +
+      '<td>' + esc(r.original_to) + '</td>' +
+      '<td>' + esc(r.arrival || '–') + '</td>';
+  }
+  function arfTypeBadge(t) {
+    t = (t == null ? '' : String(t)).toLowerCase();
+    const map = { 'auth-failure': 'noncompliant', 'abuse': 'threat', 'fraud': 'noncompliant',
+      'virus': 'noncompliant', 'not-spam': 'compliant', 'login-attack': 'threat' };
+    const cls = map[t] || 'forwarded';
+    return '<span class="badge ' + cls + '">' + esc(t || '–') + '</span>';
+  }
+
+  function openArfModal(id) {
+    openModal('<div class="loading-box">Loading report…</div>');
+    getJSON('/api/arf-report?id=' + encodeURIComponent(id)).then(function (res) {
+      if (!res || res.error) {
+        openModal('<div class="loading-box">Could not load report: ' +
+          esc(res && res.error || 'unknown') + '</div>');
+        return;
+      }
+      openModal(renderArf(res.report));
+    }).catch(function () {
+      openModal('<div class="loading-box">Could not load report (API error).</div>');
+    });
+  }
+
+  function renderArf(r) {
+    const meta = [
+      ['Format', (r.format || '').toUpperCase()],
+      ['Feedback type', r.feedback_type],
+      ['Reporting vendor', r.reporting_domain],
+      ['Report date', r.date],
+      ['Arrival date', r.arrival],
+      ['Source IP', r.source_ip],
+      ['Reported domain', r.reported_domain],
+      ['User agent', r.user_agent]
+    ];
+    let html = '<h2>Abuse feedback report</h2><div class="sub">' +
+      arfTypeBadge(r.feedback_type) + ' &middot; ' + esc(r.reporting_domain || '') +
+      ' &middot; ' + esc(r.date || '') + '</div>';
+    html += '<div class="meta-grid">' + meta.map(function (m) {
+      return '<div class="m"><div class="k">' + esc(m[0]) + '</div><div class="v">' +
+        esc(m[1] == null || m[1] === '' ? '–' : m[1]) + '</div></div>';
+    }).join('') + '</div>';
+    if (r.subject) {
+      html += '<div class="section-title">Report subject</div><pre class="policy-pre">' + esc(r.subject) + '</pre>';
+    }
+    html += '<div class="section-title">Original message</div><div class="meta-grid">' +
+      '<div class="m"><div class="k">From</div><div class="v">' + esc(r.original_from || '–') + '</div></div>' +
+      '<div class="m"><div class="k">To</div><div class="v">' + esc(r.original_to || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Subject</div><div class="v">' + esc(r.original_subject || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Envelope from</div><div class="v">' + esc(r.original_mail_from || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Envelope to</div><div class="v">' + esc(r.original_rcpt_to || '–') + '</div></div>' +
+      '<div class="m"><div class="k">Message-ID</div><div class="v">' + esc(r.original_message_id || '–') + '</div></div>' +
+      '</div>';
+    if (r.authentication_results) {
+      html += '<div class="section-title">Authentication results</div><pre class="policy-pre">' +
+        esc(r.authentication_results) + '</pre>';
+    }
+    if (r.details_json && r.details_json !== '{}') {
+      let pretty = r.details_json;
+      try { pretty = JSON.stringify(JSON.parse(r.details_json), null, 2); } catch (e) {}
+      html += '<div class="section-title">Raw report fields</div><pre class="policy-pre">' + esc(pretty) + '</pre>';
+    }
+    return html;
   }
 
   function esc(s) {

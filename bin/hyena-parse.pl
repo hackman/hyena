@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/usr/bin/perl -T
 # =====================================================================
 # Hyena DMARC Reporting Suite - Part 2: Report Parser
 # VERSION 1.0.0
@@ -11,9 +11,14 @@
 # =====================================================================
 use strict;
 use warnings;
-use FindBin qw($RealBin);
-use lib "$RealBin/../lib";
-use lib "$ENV{HOME}/perl5/lib/perl5";
+
+BEGIN {
+    $ENV{PATH} = '/usr/bin:/bin';
+    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
+}
+use FindBin ();
+use lib do { my ($d) = ($FindBin::RealBin =~ m{\A(.+)\z}s); "$d/../lib" };
+use lib do { my ($h) = (($ENV{HOME} // '') =~ m{\A(.+)\z}s); defined $h ? "$h/perl5/lib/perl5" : () };
 use Getopt::Long;
 use File::Find;
 use Digest::MD5 qw(md5_hex);
@@ -23,11 +28,12 @@ use Hyena::Config;
 use Hyena::DB;
 use Hyena::DmarcParse;
 use Hyena::TlsrptParse;
+use Hyena::ForensicParse;
 use Hyena::Attachment;
 
 our $VERSION = '1.0.0';
 
-my $config_file = "$RealBin/../config/hyena.ini";
+my $config_file = "$FindBin::RealBin/../config/hyena.conf";
 my ($help, $reparse, $verbose);
 GetOptions(
     'config=s' => \$config_file,
@@ -36,12 +42,16 @@ GetOptions(
     'help'     => \$help,
 ) or die "Bad options\n";
 
+# Untaint the operator-supplied config path (used only to open a local file).
+($config_file) = ($config_file =~ m{\A([\w./-]+)\z})
+    or die "Unsafe --config path\n";
+
 if ($help) {
     print <<"USAGE";
 Hyena report parser v$VERSION
 Usage: $0 [--config FILE] [--reparse] [--verbose]
 
-  --config FILE   Path to hyena.ini
+  --config FILE   Path to hyena.conf
   --reparse       Ignore the processed-files cache and parse everything
   --verbose       Print per-file details
 USAGE
@@ -60,17 +70,18 @@ my $dbh = $db->dbh;
 # collect candidate files (.xml, .json, .gz, .zip)
 my @files;
 if (-d $storage) {
-    find(sub {
+    # no_chdir: File::Find's chdir is a taint sink, and we only need the paths.
+    find({ no_chdir => 1, wanted => sub {
         return unless -f $_;
-        push @files, $File::Find::name if /\.(xml|json|gz|zip)$/i;
-    }, $storage);
+        push @files, $File::Find::name if /\.(xml|json|gz|zip|eml)$/i;
+    } }, $storage);
 } else {
     die "Storage dir not found: $storage\n";
 }
 
 logmsg("Found " . scalar(@files) . " candidate file(s) in $storage");
 
-my ($imported_reports, $imported_records, $imported_tls, $skipped) = (0, 0, 0, 0);
+my ($imported_reports, $imported_records, $imported_tls, $imported_forensic, $skipped) = (0, 0, 0, 0, 0);
 
 for my $file (sort @files) {
     my @cands = load_candidates($file);
@@ -83,7 +94,16 @@ for my $file (sort @files) {
             if ($seen) { $skipped++; next; }
         }
 
-        if ($type eq 'tls') {
+        if ($type eq 'forensic') {
+            my $r = eval { Hyena::ForensicParse::parse_string($payload) };
+            if ($@ || !$r) { warn "  forensic parse failed ($label): $@" if $@; next; }
+            my $fid = store_forensic($dbh, $db, $r, $label);
+            if (defined $fid) {
+                $imported_forensic++;
+                record_processed($dbh, $hash, $label);
+                logmsg("  imported forensic $label: id=$fid ($r->{reported_domain})") if $verbose;
+            }
+        } elsif ($type eq 'tls') {
             my $report = eval { Hyena::TlsrptParse::parse_string($payload) };
             if ($@ || !$report) { warn "  TLS parse failed ($label): $@" if $@; next; }
             my ($rid, $pols) = store_tls_report($dbh, $db, $report, $label);
@@ -107,7 +127,7 @@ for my $file (sort @files) {
 }
 
 logmsg("Done. Imported $imported_reports DMARC report(s)/$imported_records record(s), "
-     . "$imported_tls TLS report(s). Skipped $skipped.");
+     . "$imported_tls TLS report(s), $imported_forensic forensic report(s). Skipped $skipped.");
 exit 0;
 
 # ---------------------------------------------------------------------
@@ -128,6 +148,8 @@ sub load_candidates {
     } elsif ($file =~ /\.json$/i) {
         my $t = classify_report($data);
         push @out, [ $file, 'tls', $data ] if $t && $t eq 'tls';
+    } elsif ($file =~ /\.eml$/i) {
+        push @out, [ $file, 'forensic', $data ] if Hyena::ForensicParse::is_forensic($data);
     } else {
         # .gz or .zip -> expand, then classify each extracted file by content
         my $expanded = Hyena::Attachment::expand_archive($file, $data);
@@ -287,6 +309,37 @@ sub store_tls_report {
         return (undef, 0);
     };
     return ($rid, scalar @{ $r->{policies} || [] });
+}
+
+# Store a parsed DMARC forensic/failure (RUF) report.
+sub store_forensic {
+    my ($dbh, $db, $r, $source) = @_;
+    my $domain = $r->{reported_domain} || 'unknown';
+    my $now = time;
+    my $fid;
+    eval {
+        $dbh->do(qq{
+            INSERT INTO forensic_reports
+              (reported_domain, arrival_date, source_ip, original_mail_from,
+               original_rcpt_to, original_from, original_to, original_subject,
+               original_message_id, auth_results, dkim_result, spf_result,
+               dmarc_result, auth_failure, delivery_result, reported_uri,
+               source_file, imported_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        }, undef,
+            $domain, ($r->{arrival_date} || 0) + 0, $r->{source_ip},
+            $r->{original_mail_from}, $r->{original_rcpt_to}, $r->{original_from},
+            $r->{original_to}, $r->{original_subject}, $r->{original_message_id},
+            $r->{authentication_results}, $r->{dkim_result}, $r->{spf_result},
+            $r->{dmarc_result}, $r->{auth_failure}, $r->{delivery_result},
+            $r->{reported_uri}, $source, $now);
+        $fid = last_insert_id($dbh, $db, 'forensic_reports');
+        1;
+    } or do {
+        warn "  forensic store failed ($source): $@";
+        return undef;
+    };
+    return $fid;
 }
 
 # Classification used by the dashboard:

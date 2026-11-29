@@ -2,7 +2,7 @@
 ; Hyena DMARC Reporting Suite - shared configuration
 ; VERSION 1.0.0
 ;
-; Copy to hyena.ini and adjust. Shared by:
+; Copy to hyena.conf and adjust. Shared by:
 ;   bin/hyena-fetch.pl   (part 1 - mailbox fetcher)
 ;   bin/hyena-parse.pl   (part 2 - report parser)
 ;   bin/hyena-api.pl     (part 3 - API server)

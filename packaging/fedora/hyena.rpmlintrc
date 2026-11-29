@@ -1,0 +1,18 @@
+# rpmlint waivers for the Hyena package - each with a justification.
+# Used by `rpmlint -r hyena.rpmlintrc ...` (and auto-picked by `fedpkg lint`).
+
+# The shipped LICENSE is the verbatim FSF GNU GPL v2 text; the postal address it
+# contains is part of the canonical license and must not be modified.
+addFilter(r"incorrect-fsf-address")
+
+# The configuration file holds mailbox and database credentials, so it is
+# intentionally mode 0640 owned by root:hyena (not world-readable).
+addFilter(r"non-readable /etc/hyena/hyena\.conf")
+addFilter(r"non-standard-gid /etc/hyena/hyena\.conf hyena")
+
+# The state directory holds DMARC forensic (RUF) reports, which include original
+# message headers (PII). It is intentionally mode 0750 and owned by the
+# dedicated unprivileged "hyena" system user. The /run/hyena runtime dir (for
+# the API/fcgiwrap sockets) is likewise owned by that same dedicated user.
+addFilter(r"non-standard-dir-perm /var/lib/hyena")
+addFilter(r"non-standard-(uid|gid) /(var/lib|run)/hyena")

@@ -1,0 +1,47 @@
+[Unit]
+Description=Hyena DMARC report poller (fetch + parse)
+Documentation=man:hyena-fetch(1) man:hyena-parse(1)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=hyena
+Group=hyena
+StateDirectory=hyena
+WorkingDirectory=/var/lib/hyena
+ExecStart=/usr/bin/hyena-fetch --config /etc/hyena/hyena.conf
+ExecStart=/usr/bin/hyena-parse --config /etc/hyena/hyena.conf
+TimeoutStartSec=600
+
+# --- Hardening: least privilege ---
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

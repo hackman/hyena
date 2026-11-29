@@ -1,0 +1,3 @@
+# Create the unprivileged system user that runs the Hyena services.
+#Type Name   ID  GECOS                   Home           Shell
+u     hyena  -   "Hyena DMARC reporting" /var/lib/hyena /usr/sbin/nologin

@@ -1,0 +1,62 @@
+# =====================================================================
+# Hyena DMARC Reporting Suite - fcgiwrap service
+# VERSION 1.0.0
+# Copyright (C) 2025 Marian Marinov <mm@yuhu.biz>
+# Licensed under the GNU General Public License v2 - see the LICENSE file.
+#
+# Socket-activated by hyena-fcgiwrap.socket. Runs fcgiwrap as the "hyena"
+# user so every Hyena CGI request executes with least privilege. The web
+# server passes SCRIPT_FILENAME=/opt/hyena/bin/hyena-*.pl per request.
+#
+# Needs the fcgiwrap package (provides /usr/sbin/fcgiwrap).
+# =====================================================================
+[Unit]
+Description=Hyena fcgiwrap (runs Hyena CGI scripts as the hyena user)
+Requires=hyena-fcgiwrap.socket
+After=hyena-fcgiwrap.socket network.target
+
+[Service]
+# Socket activation: systemd hands the listening socket to fd 0, which is the
+# descriptor libfcgi (fcgiwrap) expects (FCGI_LISTENSOCK_FILENO).
+ExecStart=/usr/sbin/fcgiwrap
+StandardInput=socket
+User=hyena
+Group=hyena
+WorkingDirectory=/opt/hyena
+Environment=HYENA_CONFIG=/opt/hyena/config/hyena.conf
+Environment=PERL5LIB=/opt/hyena/lib
+
+# --- Hardening: least privilege, minimal attack surface ------------------
+# Runs attacker-facing CGI: read /opt/hyena, write the DB under data/, talk
+# to the DB / DNS over the network. Nothing else.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/opt/hyena/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

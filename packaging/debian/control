@@ -1,0 +1,35 @@
+Source: hyena
+Section: mail
+Priority: optional
+Maintainer: Marian Marinov <mm@yuhu.biz>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Homepage: https://hyena.1h.cx
+Rules-Requires-Root: no
+
+Package: hyena
+Architecture: all
+Depends: ${perl:Depends},
+         ${misc:Depends},
+         libdbi-perl,
+         libdbd-sqlite3-perl,
+         libarchive-zip-perl,
+         libxml-parser-perl,
+         libjson-xs-perl,
+         libio-socket-ssl-perl
+Recommends: fcgiwrap,
+            libnet-dns-perl
+Suggests: nginx | apache2,
+          libdbd-mysql-perl,
+          libdbd-pg-perl,
+          libfcgi-perl,
+          spawn-fcgi
+Description: self-hosted DMARC and TLS-RPT reporting suite
+ Hyena fetches DMARC aggregate (RUA), SMTP TLS Reporting (TLS-RPT) and DMARC
+ forensic/failure (RUF) reports from IMAP/POP3 mailboxes, parses them into a
+ SQL database (SQLite, MySQL or PostgreSQL) and serves a dark-themed dashboard
+ plus a JSON API.
+ .
+ The report fetcher, parser and API all run under Perl taint mode. The dashboard
+ API is served through fcgiwrap as the unprivileged "hyena" system user, and all
+ shipped systemd services are sandboxed to least privilege.

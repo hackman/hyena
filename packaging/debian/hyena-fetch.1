@@ -1,0 +1,44 @@
+.TH HYENA-FETCH 1 "November 2025" "hyena 1.0.1" "Hyena DMARC Reporting Suite"
+.SH NAME
+hyena-fetch \- fetch DMARC/TLS-RPT reports from IMAP/POP3 mailboxes
+.SH SYNOPSIS
+.B hyena-fetch
+.RB [ \-\-config
+.IR FILE ]
+.RB [ \-\-mailbox
+.IR NAME ]
+.RB [ \-\-debug ]
+.RB [ \-\-refetch ]
+.SH DESCRIPTION
+.B hyena-fetch
+connects to one or more mailboxes (IMAP or POP3 over SSL/TLS), selects the
+messages whose Subject matches a report pattern, downloads their attachments,
+decompresses \fB.zip\fR/\fB.gz\fR archives and stores the resulting DMARC
+aggregate, TLS-RPT and DMARC forensic (RUF) report files for
+.BR hyena-parse (1)
+to import. It runs under Perl taint mode.
+.SH OPTIONS
+.TP
+.BI \-\-config " FILE"
+Path to the configuration file (default: \fB/etc/hyena/hyena.conf\fR; may also be
+set with the \fBHYENA_CONFIG\fR environment variable).
+.TP
+.BI \-\-mailbox " NAME"
+Only process the named \fB[mailbox:NAME]\fR section.
+.TP
+.B \-\-debug
+Verbose protocol logging.
+.TP
+.B \-\-refetch
+Ignore the per-mailbox "seen" state and download everything again.
+.SH FILES
+.TP
+.B /etc/hyena/hyena.conf
+Shared configuration file.
+.TP
+.B /var/lib/hyena/reports
+Where fetched report files are stored.
+.SH SEE ALSO
+.BR hyena-parse (1)
+.SH AUTHOR
+Marian Marinov.

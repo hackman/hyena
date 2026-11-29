@@ -1,0 +1,16 @@
+#!/bin/sh
+set -e
+
+#DEBHELPER#
+
+# After the debhelper snippets have created the hyena system user, restrict the
+# config (it holds mailbox/DB credentials) to root:hyena 0640 via statoverride.
+if [ "$1" = "configure" ]; then
+    if getent group hyena >/dev/null 2>&1; then
+        if ! dpkg-statoverride --list /etc/hyena/hyena.conf >/dev/null 2>&1; then
+            dpkg-statoverride --update --add root hyena 0640 /etc/hyena/hyena.conf
+        fi
+    fi
+fi
+
+exit 0

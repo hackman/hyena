@@ -1,0 +1,6 @@
+# Hyena state and runtime directories.
+d /var/lib/hyena         0750 hyena hyena -
+d /var/lib/hyena/reports 0750 hyena hyena -
+# Runtime dir (tmpfs) for the fcgiwrap / API unix sockets; traversable by the
+# web server, the sockets inside enforce their own 0660 perms.
+d /run/hyena             0755 hyena hyena -

@@ -1,0 +1,25 @@
+# =====================================================================
+# Hyena DMARC Reporting Suite - fcgiwrap socket
+# VERSION 1.0.0
+# Copyright (C) 2025 Marian Marinov <mm@yuhu.biz>
+# Licensed under the GNU General Public License v2 - see the LICENSE file.
+#
+# Socket-activated fcgiwrap used to run the Hyena CGI/FastCGI scripts
+# (hyena-api.pl, and optionally hyena-validate.pl / hyena-bimi.pl) as the
+# unprivileged "hyena" user. nginx/apache connect to this unix socket.
+#
+# The web server's group is granted access via a drop-in installed by the
+# package postinst (hyena-fcgiwrap.socket.d/group.conf -> SocketGroup=nginx|...).
+# =====================================================================
+[Unit]
+Description=Hyena fcgiwrap socket (DMARC dashboard API)
+
+[Socket]
+ListenStream=/run/hyena/fcgiwrap.socket
+SocketUser=hyena
+# SocketGroup is set by a package drop-in to the detected web-server group.
+SocketGroup=hyena
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

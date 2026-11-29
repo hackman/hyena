@@ -31,28 +31,62 @@ Group=hyena
 
 # --- Paths / environment ---
 WorkingDirectory=/opt/hyena
-Environment=HYENA_CONFIG=/opt/hyena/config/hyena.ini
+Environment=HYENA_CONFIG=/opt/hyena/config/hyena.conf
 Environment=PERL5LIB=/opt/hyena/lib
 # If your DBD driver lives in a user perl5 dir, extend PERL5LIB, e.g.:
 # Environment=PERL5LIB=/opt/hyena/lib:/home/hyena/perl5/lib/perl5
+# NOTE: both hyena-fetch.pl and hyena-parse.pl run in taint mode (-T), which
+# IGNORES PERL5LIB. They find their modules via <script>/../lib and
+# $HOME/perl5/lib/perl5, so make sure any CPAN deps (DBD driver, etc.) live in
+# the system @INC or under the service user's ~/perl5. The PERL5LIB line above
+# is kept only for operators who disable taint mode locally.
 
 # --- Work ---
 # 1) Pull new reports from the mailbox(es) and extract attachments.
-ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-fetch.pl --config /opt/hyena/config/hyena.ini
+ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-fetch.pl --config /opt/hyena/config/hyena.conf
 # 2) Parse any newly stored reports into the database.
-ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-parse.pl --config /opt/hyena/config/hyena.ini
+ExecStart=/usr/bin/perl /opt/hyena/bin/hyena-parse.pl --config /opt/hyena/config/hyena.conf
 
 # Give the network/mail operations room to complete.
 TimeoutStartSec=600
 
-# --- Hardening (relax if it conflicts with your layout) ---
+# --- Hardening: least privilege, minimal attack surface ------------------
+# The poller fetches mail (IMAP/POP3 over TLS), extracts attachments and
+# writes the SQLite DB under /opt/hyena/data. It needs outbound network and
+# write access to the data dir - nothing else.
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
-# ProtectHome breaks a DBD installed under ~/perl5 - leave off if you use that.
-ProtectHome=read-only
-# Allow writing to the data directory only.
+PrivateDevices=true
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
 ReadWritePaths=/opt/hyena/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=true
+UMask=0077
+# NOTE: with ProtectHome=true a DBD/CPAN module under ~/perl5 is NOT visible.
+# For packaged installs modules live in the system @INC / /opt/hyena/lib, so
+# this is fine. If you rely on ~/perl5, change to ProtectHome=read-only.
+#
+# If MemoryDenyWriteExecute conflicts with a locally-built XS module, drop it.
 
 [Install]
 # Not normally needed (the timer schedules it), but allows manual enable.

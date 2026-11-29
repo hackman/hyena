@@ -1,0 +1,10 @@
+hyena (1.0.1-1) unstable; urgency=medium
+
+  * Initial Debian package.
+  * DMARC aggregate (RUA, RFC 7489), SMTP TLS Reporting (TLS-RPT, RFC 8460) and
+    DMARC forensic/failure (RUF/AFRF, RFC 6591) report ingestion.
+  * Fetcher, parser and JSON API run under Perl taint mode.
+  * Dashboard API served via fcgiwrap as the unprivileged "hyena" user; all
+    systemd units are sandboxed to least privilege.
+
+ -- Marian Marinov <mm@yuhu.biz>  Fri, 28 Nov 2025 12:00:00 +0000

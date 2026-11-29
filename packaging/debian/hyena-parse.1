@@ -1,0 +1,37 @@
+.TH HYENA-PARSE 1 "November 2025" "hyena 1.0.1" "Hyena DMARC Reporting Suite"
+.SH NAME
+hyena-parse \- parse stored DMARC/TLS-RPT/forensic reports into the database
+.SH SYNOPSIS
+.B hyena-parse
+.RB [ \-\-config
+.IR FILE ]
+.RB [ \-\-reparse ]
+.RB [ \-\-verbose ]
+.SH DESCRIPTION
+.B hyena-parse
+scans the storage directory for DMARC aggregate (XML), SMTP TLS Reporting
+(JSON) and DMARC forensic/failure (RUF, \fB.eml\fR) reports, parses each one,
+classifies the records and writes them to the configured database
+(SQLite, MySQL or PostgreSQL). Already-imported files are skipped via a content
+hash. It runs under Perl taint mode.
+.SH OPTIONS
+.TP
+.BI \-\-config " FILE"
+Path to the configuration file (default: \fB/etc/hyena/hyena.conf\fR).
+.TP
+.B \-\-reparse
+Ignore the processed-files cache and parse everything again.
+.TP
+.B \-\-verbose
+Print per-file details.
+.SH FILES
+.TP
+.B /etc/hyena/hyena.conf
+Shared configuration file.
+.TP
+.B /var/lib/hyena/hyena.db
+Default SQLite database.
+.SH SEE ALSO
+.BR hyena-fetch (1)
+.SH AUTHOR
+Marian Marinov.

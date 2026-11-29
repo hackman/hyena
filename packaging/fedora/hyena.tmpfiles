@@ -1,0 +1,4 @@
+# Hyena state and runtime directories.
+d /var/lib/hyena         0750 hyena hyena -
+d /var/lib/hyena/reports 0750 hyena hyena -
+d /run/hyena             0755 hyena hyena -

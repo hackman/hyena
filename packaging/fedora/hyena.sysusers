@@ -1,0 +1,2 @@
+# Create the unprivileged system user that runs the Hyena services.
+u hyena - "Hyena DMARC reporting" /var/lib/hyena /sbin/nologin

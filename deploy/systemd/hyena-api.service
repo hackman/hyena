@@ -30,7 +30,7 @@ Group=hyena
 RuntimeDirectory=hyena
 RuntimeDirectoryMode=0755
 WorkingDirectory=/opt/hyena
-Environment=HYENA_CONFIG=/opt/hyena/config/hyena.ini
+Environment=HYENA_CONFIG=/opt/hyena/config/hyena.conf
 Environment=HYENA_FASTCGI=1
 Environment=PERL5LIB=/opt/hyena/lib
 # If your DBD/FCGI modules live under ~/perl5, extend PERL5LIB accordingly:
@@ -43,12 +43,38 @@ ExecStart=/usr/bin/spawn-fcgi -n -s /run/hyena/hyena-api.sock -M 0660 \
 Restart=on-failure
 RestartSec=3
 
-# --- Hardening ---
+# --- Hardening: least privilege, minimal attack surface ------------------
+# The service only needs to: read /opt/hyena, write the SQLite DB under
+# /opt/hyena/data, open its runtime socket, and talk to the DB over the
+# network. Everything else is denied.
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
-ProtectHome=read-only
-ReadWritePaths=/opt/hyena/data /run/hyena
+PrivateDevices=true
+DevicePolicy=closed
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/opt/hyena/data
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+AmbientCapabilities=
+RemoveIPC=true
+UMask=0077
 
 [Install]
 WantedBy=multi-user.target

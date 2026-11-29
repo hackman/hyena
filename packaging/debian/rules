@@ -1,0 +1,58 @@
+#!/usr/bin/make -f
+# Hyena - Debian packaging rules (debhelper 13, FHS layout).
+export DEB_BUILD_MAINTAINER_OPTIONS = hardening=+all
+
+PKG := debian/hyena
+
+%:
+	dh $@
+
+# No upstream build system - we just place files.
+override_dh_auto_build:
+override_dh_auto_test:
+
+override_dh_auto_install:
+	# Admin CLI tools -> /usr/bin (no .pl extension, per Policy).
+	install -D -m 0755 bin/hyena-fetch.pl $(PKG)/usr/bin/hyena-fetch
+	install -D -m 0755 bin/hyena-parse.pl $(PKG)/usr/bin/hyena-parse
+	# Web endpoints (CGI/FastCGI) -> /usr/libexec/hyena.
+	install -D -m 0755 bin/hyena-api.pl            $(PKG)/usr/libexec/hyena/hyena-api
+	install -D -m 0755 bin/hyena-bimi.pl           $(PKG)/usr/libexec/hyena/hyena-bimi
+	install -D -m 0755 bin/hyena-validate.pl       $(PKG)/usr/libexec/hyena/hyena-validate
+	install -D -m 0755 bin/hyena-validate-netdns.pl $(PKG)/usr/libexec/hyena/hyena-validate-netdns
+	# Perl modules -> vendor perl path (in default @INC).
+	for m in lib/Hyena/*.pm; do \
+	    install -D -m 0644 $$m $(PKG)/usr/share/perl5/Hyena/$$(basename $$m); \
+	done
+	# Static dashboard -> /usr/share/hyena/web.
+	install -d $(PKG)/usr/share/hyena/web
+	cp -r web/css web/js web/index.html $(PKG)/usr/share/hyena/web/
+	# Web-server sample configs (FHS paths) -> /usr/share/hyena.
+	install -D -m 0644 debian/webconf/nginx-hyena.conf  $(PKG)/usr/share/hyena/nginx-hyena.conf
+	install -D -m 0644 debian/webconf/apache-hyena.conf $(PKG)/usr/share/hyena/apache-hyena.conf
+	# systemd units -> /usr/lib/systemd/system (enable/start handled below).
+	for u in debian/units/*; do \
+	    install -D -m 0644 $$u $(PKG)/usr/lib/systemd/system/$$(basename $$u); \
+	done
+	# Config -> /etc/hyena/hyena.conf (conffile), with absolute /var/lib paths.
+	install -d $(PKG)/etc/hyena
+	sed -e 's#\./data/reports#/var/lib/hyena/reports#g' \
+	    -e 's#\./data/hyena\.db#/var/lib/hyena/hyena.db#g' \
+	    config/hyena.conf.example > $(PKG)/etc/hyena/hyena.conf
+	chmod 0640 $(PKG)/etc/hyena/hyena.conf
+	# Point the installed scripts at the system config by default.
+	sed -i 's#"$$FindBin::RealBin/../config/hyena.conf"#"/etc/hyena/hyena.conf"#' \
+	    $(PKG)/usr/bin/hyena-fetch $(PKG)/usr/bin/hyena-parse \
+	    $(PKG)/usr/libexec/hyena/hyena-api $(PKG)/usr/libexec/hyena/hyena-bimi \
+	    $(PKG)/usr/libexec/hyena/hyena-validate $(PKG)/usr/libexec/hyena/hyena-validate-netdns
+
+# Keep the secret-bearing conffile at 0640 (ownership fixed via statoverride).
+override_dh_fixperms:
+	dh_fixperms -Xetc/hyena/hyena.conf
+
+# Install units but control enable/start per unit (socket + timer only).
+override_dh_installsystemd:
+	# Alternative/socket-activated service units: install but do not enable/start.
+	dh_installsystemd --no-enable --no-start hyena-api.service hyena-poller.service hyena-fcgiwrap.service
+	# The socket and the timer are what we actually enable + start.
+	dh_installsystemd hyena-fcgiwrap.socket hyena-poller.timer

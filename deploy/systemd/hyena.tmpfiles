@@ -1,0 +1,4 @@
+# Hyena runtime directory (tmpfs) - holds the fcgiwrap / API unix sockets.
+# Installed as /etc/tmpfiles.d/hyena.conf. The directory is traversable by
+# the web server (0755) while the sockets inside enforce their own 0660 perms.
+d /run/hyena 0755 hyena hyena -

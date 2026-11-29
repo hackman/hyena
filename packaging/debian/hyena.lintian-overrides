@@ -1,0 +1,11 @@
+# The configuration file holds mailbox and database credentials, so it is
+# intentionally shipped as 0640 (ownership set to root:hyena via
+# dpkg-statoverride in the postinst) rather than world-readable 0644.
+hyena: non-standard-file-perm 0640 != 0644 [etc/hyena/hyena.conf]
+
+# This package is distributed outside the Debian archive, so there is no ITP
+# bug for the initial changelog entry to close.
+hyena: initial-upload-closes-no-bugs
+
+# index.html is the dashboard web application's entry point, not documentation.
+hyena: package-contains-documentation-outside-usr-share-doc [usr/share/hyena/web/index.html]

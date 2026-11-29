@@ -1,0 +1,12 @@
+[Unit]
+Description=Hyena fcgiwrap socket (DMARC dashboard API)
+Documentation=https://hyena.1h.cx
+
+[Socket]
+ListenStream=/run/hyena/fcgiwrap.socket
+SocketUser=hyena
+SocketGroup=nginx
+SocketMode=0660
+
+[Install]
+WantedBy=sockets.target

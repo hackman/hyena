@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/usr/bin/perl -T
 # =====================================================================
 # Hyena DMARC Reporting Suite - Part 1: Mailbox Fetcher
 # VERSION 1.0.0
@@ -11,9 +11,14 @@
 # =====================================================================
 use strict;
 use warnings;
-use FindBin qw($RealBin);
-use lib "$RealBin/../lib";
-use lib "$ENV{HOME}/perl5/lib/perl5";
+
+BEGIN {
+    $ENV{PATH} = '/usr/bin:/bin';
+    delete @ENV{qw(IFS CDPATH ENV BASH_ENV)};
+}
+use FindBin ();
+use lib do { my ($d) = ($FindBin::RealBin =~ m{\A(.+)\z}s); "$d/../lib" };
+use lib do { my ($h) = (($ENV{HOME} // '') =~ m{\A(.+)\z}s); defined $h ? "$h/perl5/lib/perl5" : () };
 use Getopt::Long;
 use File::Path qw(make_path);
 use File::Spec;
@@ -24,10 +29,11 @@ use JSON::XS;
 use Hyena::Config;
 use Hyena::Mail;
 use Hyena::Attachment;
+use Hyena::ForensicParse;
 
 our $VERSION = '1.0.0';
 
-my $config_file = "$RealBin/../config/hyena.ini";
+my $config_file = "$FindBin::RealBin/../config/hyena.conf";
 my ($help, $debug, $only_mb);
 GetOptions(
     'config=s'  => \$config_file,
@@ -37,12 +43,16 @@ GetOptions(
     'help'      => \$help,
 ) or die "Bad options\n";
 
+# Untaint the operator-supplied config path (used only to open a local file).
+($config_file) = ($config_file =~ m{\A([\w./-]+)\z})
+    or die "Unsafe --config path\n";
+
 if ($help) {
     print <<"USAGE";
 Hyena mailbox fetcher v$VERSION
 Usage: $0 [--config FILE] [--mailbox NAME] [--debug] [--refetch]
 
-  --config FILE   Path to hyena.ini (default: ../config/hyena.ini)
+  --config FILE   Path to hyena.conf (default: ../config/hyena.conf)
   --mailbox NAME  Only process the named [mailbox:NAME] section
   --debug         Verbose protocol logging
   --refetch       Ignore the per-mailbox 'seen' state and download everything
@@ -50,7 +60,7 @@ USAGE
     exit 0;
 }
 
-die "Config not found: $config_file\n(Did you copy config/hyena.ini.example?)\n"
+die "Config not found: $config_file\n(Did you copy config/hyena.conf.example?)\n"
     unless -f $config_file;
 
 my $cfg = Hyena::Config->new($config_file);
@@ -215,11 +225,28 @@ sub process_message {
             $saved++;
         }
     }
+
+    # DMARC forensic/failure (RUF) reports are the e-mail itself (AFRF), not an
+    # attachment - store the raw message as .eml for the parser.
+    if (Hyena::ForensicParse::is_forensic($raw)) {
+        my $ts = strftime('%H%M%S', localtime);
+        my $path = unique_path($dir, "forensic-$ts.eml");
+        write_file($path, $raw);
+        logmsg("    stored forensic report: $path");
+        $saved++;
+    }
     return $saved;
 }
 
 sub unique_path {
     my ($dir, $name) = @_;
+    # Attachment filenames are attacker-controlled: strip any directory
+    # components and reduce to a safe charset so we can never escape $dir.
+    $name = '' unless defined $name;
+    $name =~ s{.*[\\/]}{}s;          # drop any path (incl. backslashes)
+    $name =~ s/[^\w.\-]+/_/g;        # keep only word chars, dot, dash
+    $name =~ s/^\.+//;               # no leading dots (hidden / traversal)
+    $name = 'report' if $name eq '';
     my $path = File::Spec->catfile($dir, $name);
     return $path unless -e $path;
     my ($stem, $ext) = $name =~ /^(.*?)(\.[^.]+)?$/;

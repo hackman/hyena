@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hyena — Self-hosted DMARC &amp; TLS-RPT Reporting</title>
-  <meta name="description" content="Hyena is a self-hosted DMARC aggregate and SMTP TLS (TLS-RPT) reporting suite written in Perl, with a modern dark dashboard.">
+  <meta name="description" content="Hyena is a self-hosted DMARC aggregate, SMTP TLS (TLS-RPT), DMARC forensic (RUF) and ARF/XARF abuse-report suite written in Perl, with a modern dark dashboard.">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/tools.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='26' font-size='26'>🐾</text></svg>">
@@ -31,7 +31,7 @@
   <header class="hero">
     <div class="container">
       <h1>See who is sending as your domain —<br><span class="grad">DMARC &amp; TLS reporting, self-hosted.</span></h1>
-      <p class="lead">Hyena collects the DMARC aggregate and SMTP&nbsp;TLS (TLS-RPT) reports that
+      <p class="lead">Hyena collects the DMARC aggregate, SMTP&nbsp;TLS (TLS-RPT), DMARC forensic (RUF) and ARF/XARF abuse reports that
         mailbox providers send you, parses them into a database, and turns them into a fast,
         modern dark dashboard — all on your own infrastructure.</p>
 
@@ -58,8 +58,9 @@
       <div class="grid">
         <div class="card"><div class="ico">📥</div><h3>Fetches your reports</h3><p>Connects to one or more mailboxes over IMAP/POP3 with SSL, pulls report mails and extracts <code>.zip</code>/<code>.gz</code> attachments automatically.</p></div>
         <div class="card"><div class="ico">🧩</div><h3>DMARC + TLS-RPT</h3><p>Parses DMARC aggregate (XML) and SMTP TLS (JSON, RFC&nbsp;8460) reports, auto-detecting each type by content.</p></div>
+        <div class="card"><div class="ico">🛡️</div><h3>Forensic + ARF/XARF</h3><p>Also ingests DMARC forensic (RUF) failures and general <strong>ARF</strong> abuse reports (RFC&nbsp;5965) plus <strong>XARF</strong> (JSON) — abuse, fraud, login-attack and more — from the same mailbox.</p></div>
         <div class="card"><div class="ico">🗄️</div><h3>Your database</h3><p>Stores normalised data in SQLite by default, or MySQL/MariaDB and PostgreSQL — your choice, your server.</p></div>
-        <div class="card"><div class="ico">📊</div><h3>Modern dashboard</h3><p>An area-line compliance graph with drag-to-zoom, clickable summary filters, and sortable sender-domain and source-IP tables.</p></div>
+        <div class="card"><div class="ico">📊</div><h3>Modern dashboard</h3><p>DMARC, TLS and <strong>ARF</strong> views: compliance &amp; reports-per-day graphs with drag-to-zoom, clickable filters, and sortable tables.</p></div>
         <div class="card"><div class="ico">🔎</div><h3>Drill right in</h3><p>Click any domain, IP or report to open a human-readable detail view with per-record SPF/DKIM pass &amp; alignment.</p></div>
         <div class="card"><div class="ico">🪶</div><h3>Minimal dependencies</h3><p>Written in Perl with only a handful of modules. Runs as a CGI/FastCGI app behind nginx + fcgiwrap, scheduled by systemd.</p></div>
       </div>

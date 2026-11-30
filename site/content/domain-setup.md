@@ -419,7 +419,7 @@ The standards behind the records described above:
 | DMARC external destinations | [RFC 7489 §7.1](https://www.rfc-editor.org/rfc/rfc7489#section-7.1) | Verifying External Destinations |
 | DMARC forensic/failure report format | [RFC 6591](https://www.rfc-editor.org/rfc/rfc6591) | Authentication Failure Reporting Format (AFRF) used by `ruf=` |
 | Messaging Abuse Reporting Format | [RFC 5965](https://www.rfc-editor.org/rfc/rfc5965) | The base ARF `message/feedback-report` format |
-| ARC (optional, forwarding) | [RFC 8617](https://www.rfc-editor.org/rfc/rfc8617) | The Authenticated Received Chain (ARC) Protocol |
+| ARC (optional, forwarding) | [RFC 8617](https://www.rfc-editor.org/rfc/rfc8617) | The Authenticated Received Chain (ARC) Protocol &mdash; see the [ARC setup guide](https://hyena.1h.cx/arc.html) for Exim &amp; Postfix |
 | TLS-RPT | [RFC 8460](https://www.rfc-editor.org/rfc/rfc8460) | SMTP TLS Reporting |
 | MTA-STS | [RFC 8461](https://www.rfc-editor.org/rfc/rfc8461) | SMTP MTA Strict Transport Security (MTA-STS) |
 | DANE for SMTP | [RFC 7672](https://www.rfc-editor.org/rfc/rfc7672) | SMTP Security via Opportunistic DNS-Based Authentication of Named Entities (DANE) TLS |
@@ -434,3 +434,16 @@ The standards behind the records described above:
 > separate, rarely-sent format (many receivers never emit them for privacy
 > reasons); when they do arrive, Hyena stores a redacted sample per failing
 > message and surfaces it in the dashboard's **Forensic reports** panel.
+>
+> If your server **forwards or re-mails** other people's messages (mailing
+> lists, aliases, gateways), deploy **ARC** so DMARC survives the hop &mdash; see
+> the **[ARC setup guide](https://hyena.1h.cx/arc.html)** for ready-to-use Exim
+> and Postfix (OpenARC / rspamd) configuration.
+>
+> From the **same mailbox** Hyena also ingests general **ARF** abuse feedback
+> reports ([RFC 5965](https://www.rfc-editor.org/rfc/rfc5965) — abuse, fraud,
+> virus, not-spam, auth-failure, …) and **XARF** (eXtended ARF, JSON) reports.
+> These are shown in a dedicated **ARF** dashboard view with totals, breakdowns
+> by feedback-type and reporting vendor, a reports-vs-vendors-per-day graph, and
+> a drill-down table. No extra DNS is required to receive them — point your
+> abuse/FBL address at the same mailbox.

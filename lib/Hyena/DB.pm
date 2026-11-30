@@ -235,6 +235,37 @@ sub init_schema {
     eval { $dbh->do("CREATE INDEX idx_forensic_domain ON forensic_reports(reported_domain)"); };
     eval { $dbh->do("CREATE INDEX idx_forensic_date ON forensic_reports(arrival_date)"); };
 
+    # ------------------------------------------------------------------
+    # ARF / XARF abuse feedback reports (RFC 5965 / eXtended ARF).
+    # ------------------------------------------------------------------
+    $dbh->do(qq{
+        CREATE TABLE IF NOT EXISTS arf_reports (
+            id                  $pk,
+            format              VARCHAR(8),
+            feedback_type       VARCHAR(48),
+            reporting_domain    VARCHAR(255),
+            report_date         BIGINT,
+            arrival_date        BIGINT,
+            subject             VARCHAR(512),
+            source_ip           VARCHAR(64),
+            reported_domain     VARCHAR(255),
+            user_agent          VARCHAR(255),
+            authentication_results TEXT,
+            original_from       VARCHAR(255),
+            original_to         VARCHAR(255),
+            original_subject    VARCHAR(512),
+            original_message_id VARCHAR(255),
+            original_mail_from  VARCHAR(255),
+            original_rcpt_to    VARCHAR(255),
+            details_json        TEXT,
+            source_file         VARCHAR(512),
+            imported_at         BIGINT
+        )
+    });
+    eval { $dbh->do("CREATE INDEX idx_arf_type ON arf_reports(feedback_type)"); };
+    eval { $dbh->do("CREATE INDEX idx_arf_vendor ON arf_reports(reporting_domain)"); };
+    eval { $dbh->do("CREATE INDEX idx_arf_date ON arf_reports(report_date)"); };
+
     return 1;
 }
 

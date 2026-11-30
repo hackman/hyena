@@ -12,17 +12,31 @@
 > [MTA-STS](https://hyena.1h.cx/dns-tools.html#sec-mta)) and see
 > [DOMAIN_SETUP.md](DOMAIN_SETUP.md).
 
-This guide walks through installing the Hyena DMARC Reporting Suite from scratch
-on a Linux server, from dependencies to a running dashboard. For a feature
-overview and reference material, see [README.md](README.md).
+The quickest way to install Hyena is from the **pre-built distribution packages**
+(`.deb` / `.rpm`) attached to the latest GitHub release. Jump to your
+distribution: [**Debian / Ubuntu**](#install-on-debian--ubuntu-deb),
+[**AlmaLinux / RHEL / Rocky**](#install-on-almalinux--rhel--rocky-rpm) or
+[**Fedora**](#install-on-fedora-rpm). The numbered sections further down describe
+a **manual / from-source** install for development or unsupported distros. For a
+feature overview and reference material, see [README.md](README.md).
 
-> Conventions: commands prefixed with `sudo` need root. The examples install
-> the project to `/opt/hyena` and run it as a dedicated `hyena` user — adjust
-> paths/usernames to taste.
+> Conventions: commands prefixed with `sudo` need root. The **package** install
+> follows the FHS (config in `/etc/hyena`, data in `/var/lib/hyena`); the
+> **from-source** examples install to `/opt/hyena`. Both run as a dedicated
+> `hyena` user.
 
 ---
 
 ## Contents
+
+**Install from a distribution package (recommended):**
+
+- [Install on Debian / Ubuntu](#install-on-debian--ubuntu-deb)
+- [Install on AlmaLinux / RHEL / Rocky](#install-on-almalinux--rhel--rocky-rpm)
+- [Install on Fedora](#install-on-fedora-rpm)
+- [After installing a package](#after-installing-a-package)
+
+**Manual / from-source install:**
 
 1. [Requirements](#1-requirements)
 2. [Install Perl dependencies](#2-install-perl-dependencies)
@@ -36,6 +50,108 @@ overview and reference material, see [README.md](README.md).
 10. [Verify the installation](#10-verify-the-installation)
 11. [Upgrading](#11-upgrading)
 12. [Uninstalling](#12-uninstalling)
+
+---
+
+Pre-built packages are published on the project's
+**[GitHub releases page](https://github.com/hackman/hyena/releases/latest)** for
+every version (the latest is
+[**1.0.1**](https://github.com/hackman/hyena/releases/tag/1.0.1)). Each release
+attaches a Debian/Ubuntu `.deb`, an Enterprise-Linux `.rpm` and a Fedora `.rpm`.
+They install everything to the proper FHS locations, create the `hyena` system
+user, and ship the systemd units plus nginx/Apache sample configs — no manual
+dependency wrangling. Pick your distribution below; set `VER` to the release you
+want.
+
+## Install on Debian / Ubuntu (`.deb`)
+
+Download the `.deb` from the latest release and install it with `apt-get`, which
+resolves the Perl dependencies automatically:
+
+```sh
+VER=1.0.1
+curl -LO https://github.com/hackman/hyena/releases/download/$VER/hyena_${VER}-1_all.deb
+sudo apt-get install -y ./hyena_${VER}-1_all.deb
+```
+
+(or `sudo dpkg -i hyena_${VER}-1_all.deb && sudo apt-get -f install` on older
+systems). Then continue with
+[**After installing a package**](#after-installing-a-package).
+
+## Install on AlmaLinux / RHEL / Rocky (`.rpm`)
+
+For Enterprise Linux 8/9. First enable **EPEL**, which provides a couple of the
+Perl modules (e.g. `perl-JSON-XS`), then install the `el8` package (it is a
+noarch pure-Perl build that works on EL8 and EL9) directly from the release URL:
+
+```sh
+VER=1.0.1
+sudo dnf install -y epel-release
+sudo dnf install -y \
+  https://github.com/hackman/hyena/releases/download/$VER/hyena-${VER}-1.el8.noarch.rpm
+```
+
+`dnf` pulls the remaining `perl(...)` dependencies from the base repos. Then
+continue with [**After installing a package**](#after-installing-a-package).
+
+## Install on Fedora (`.rpm`)
+
+Fedora ships every Perl dependency in its own repositories, so you can install
+the Fedora RPM straight from the release URL — no EPEL needed:
+
+```sh
+VER=1.0.1
+sudo dnf install -y \
+  https://github.com/hackman/hyena/releases/download/$VER/hyena-${VER}-1.fc45.noarch.rpm
+```
+
+(Replace `fc45` with your Fedora version if a matching asset is published for
+it.) Then continue with
+[**After installing a package**](#after-installing-a-package).
+
+## After installing a package
+
+Whichever package you used, it lays everything out for you:
+
+| What | Where |
+|------|-------|
+| CLI tools | `/usr/bin/hyena-fetch`, `/usr/bin/hyena-parse` |
+| Web endpoints (CGI) | `/usr/libexec/hyena/hyena-api` (and `hyena-bimi`, `hyena-validate*`) |
+| Perl modules | the vendor perl path (`Hyena::*`) |
+| Dashboard | `/usr/share/hyena/web/` |
+| Config | **`/etc/hyena/hyena.conf`** (`0640`, `root:hyena`) |
+| Database / reports | **`/var/lib/hyena/`** |
+| systemd units | `hyena-poller.timer`, `hyena-fcgiwrap.socket`, `hyena-fcgiwrap.service`, `hyena-api.service` |
+| Web-server samples | `/usr/share/hyena/nginx-hyena.conf`, `/usr/share/hyena/apache-hyena.conf` |
+
+Configure it, wire a web server, and enable the services:
+
+```sh
+# 1. Add your mailbox + database settings (see sections 4-6 for the fields):
+sudo ${EDITOR:-nano} /etc/hyena/hyena.conf
+
+# 2. Web server (nginx shown; Apache sample alongside it). Edit server_name:
+sudo cp /usr/share/hyena/nginx-hyena.conf /etc/nginx/conf.d/hyena.conf
+
+# 3. Run the API (via fcgiwrap, as the hyena user) and the scheduled poller:
+sudo systemctl enable --now hyena-fcgiwrap.socket hyena-poller.timer
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Fetch + parse happen automatically on the timer; to run them once immediately:
+
+```sh
+sudo -u hyena hyena-fetch --config /etc/hyena/hyena.conf
+sudo -u hyena hyena-parse --config /etc/hyena/hyena.conf
+```
+
+**Upgrading** is just installing the newer package from the next release
+(`apt-get install ./hyena_<new>-1_all.deb` / `dnf upgrade` the new `.rpm`);
+your `/etc/hyena/hyena.conf` and `/var/lib/hyena` are preserved.
+
+> The config field reference (mailbox, database, API) is the same as for the
+> from-source install — see sections **4–6** below; just remember the packaged
+> config lives at `/etc/hyena/hyena.conf` with absolute `/var/lib/hyena` paths.
 
 ---
 

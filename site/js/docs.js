@@ -204,7 +204,7 @@
       contentEl.innerHTML = mdToHtml(md);
       artToSvg(contentEl);     // colourise ASCII-art diagrams -> SVG
       if (window.HyenaSite) window.HyenaSite.addCopyButtons(contentEl);
-      if (tocEl) buildToc(contentEl, tocEl);
+      if (tocEl) buildToc(contentEl, tocEl, opts.links);
       if (location.hash) {
         var t = document.getElementById(location.hash.slice(1));
         if (t) t.scrollIntoView();
@@ -277,23 +277,41 @@
     });
   }
 
-  function buildToc(contentEl, tocEl) {
+  function buildToc(contentEl, tocEl, links) {
     var heads = contentEl.querySelectorAll('h2');
-    if (!heads.length) { tocEl.style.display = 'none'; return; }
-    var html = '<h4>On this page</h4>';
-    heads.forEach(function (hd) {
-      html += '<a href="#' + hd.id + '">' + hd.textContent + '</a>';
-    });
+    var html = '';
+    if (heads.length) {
+      html += '<h4>On this page</h4>';
+      heads.forEach(function (hd) {
+        html += '<a href="#' + hd.id + '">' + hd.textContent + '</a>';
+      });
+    }
+    // Related-page links (not in-page anchors) go at the BOTTOM of the menu.
+    if (links && links.length) {
+      html += '<h4 class="toc-related">Related guides</h4>';
+      links.forEach(function (l) {
+        html += '<a class="toc-link" href="' + l.href + '">' + l.label + '</a>';
+      });
+    }
+    if (!html) { tocEl.style.display = 'none'; return; }
     tocEl.innerHTML = html;
-    // scroll-spy
-    var anchors = tocEl.querySelectorAll('a');
-    window.addEventListener('scroll', function () {
-      var y = window.scrollY + 100, cur = null;
-      heads.forEach(function (hd) { if (hd.offsetTop <= y) cur = hd.id; });
+    // scroll-spy: highlight the section whose heading is at/above the sticky-nav
+    // line. Uses viewport-relative positions (getBoundingClientRect) so it does
+    // not drift out of sync the way offsetTop vs scrollY does.
+    var anchors = tocEl.querySelectorAll('a[href^="#"]');
+    var LINE = 90;   // ~ sticky nav + scroll-padding-top
+    function spy() {
+      var cur = heads.length ? heads[0].id : null;
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getBoundingClientRect().top <= LINE) cur = heads[i].id;
+      }
       anchors.forEach(function (a) {
         a.classList.toggle('active', a.getAttribute('href') === '#' + cur);
       });
-    }, { passive: true });
+    }
+    window.addEventListener('scroll', spy, { passive: true });
+    window.addEventListener('resize', spy, { passive: true });
+    spy();
   }
 
   global.HyenaDocs = { mdToHtml: mdToHtml, loadDoc: loadDoc };

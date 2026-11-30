@@ -59,6 +59,10 @@ FastCGI).
   (`multipart/report; report-type=feedback-report`) format of
   [RFC 6591](https://www.rfc-editor.org/rfc/rfc6591) — storing a per-message
   failure sample shown in a **Forensic reports** dashboard panel.
+- Consumes **ARF** abuse feedback reports ([RFC 5965](https://www.rfc-editor.org/rfc/rfc5965))
+  and **XARF** (eXtended ARF, JSON) reports from the same mailbox, with a
+  dedicated **ARF** dashboard view: totals, breakdowns by feedback-type and
+  reporting vendor, a reports-vs-vendors-per-day graph, and a drill-down table.
 - Pluggable database: **SQLite** (default, zero-config), **MySQL** or **PostgreSQL**.
 - JSON API suitable for running behind **fcgiwrap / FastCGI**.
 - Modern dashboard: per-domain breakdown, a zoomable compliance graph, and
@@ -88,7 +92,8 @@ hyena/
 │   ├── Attachment.pm             MIME + zip/gz extraction
 │   ├── DmarcParse.pm             DMARC aggregate XML parser
 │   ├── TlsrptParse.pm            TLS-RPT JSON parser
-│   └── ForensicParse.pm          DMARC forensic (RUF/AFRF) parser
+│   ├── ForensicParse.pm          DMARC forensic (RUF/AFRF) parser
+│   └── ArfParse.pm               ARF (RFC 5965) + XARF abuse report parser
 ├── web/                          Part 4 — the "Hyena" front-end
 │   ├── index.html
 │   ├── css/style.css
@@ -233,8 +238,8 @@ that state and download everything again.
 
 ### 2. Parser — `bin/hyena-parse.pl`
 
-Scans `storage_dir` for `.xml/.gz/.zip/.eml` (forensic), parses each aggregate,
-TLS-RPT or forensic report (type auto-detected),
+Scans `storage_dir` for `.xml/.gz/.zip/.eml`, parses each aggregate, TLS-RPT,
+DMARC forensic (RUF) or ARF/XARF abuse report (type auto-detected),
 classifies records, and writes them to the database. Already-imported files are
 skipped via a content hash.
 
@@ -277,6 +282,10 @@ Static HTML/CSS/JS served by your web server. See [Web interface](#web-interface
 | GET | `/api/tls-extent?domain=` | TLS data extent (auto-default range) |
 | GET | `/api/forensic?domain=&from=&to=` | DMARC forensic (RUF) report samples |
 | GET | `/api/forensic-report?id=N` | A single forensic report in full |
+| GET | `/api/arf-summary?from=&to=` | ARF/XARF totals, per-day series, breakdowns by type & vendor |
+| GET | `/api/arf-reports?from=&to=&feedback_type=&vendor=` | ARF/XARF report table |
+| GET | `/api/arf-report?id=N` | A single ARF/XARF report in full |
+| GET | `/api/arf-extent` | ARF data extent (auto-default range) |
 
 - `from` / `to` accept `YYYY-MM-DD` or epoch seconds. Default window = last 7 days.
 - `domain` omitted (or `all`) aggregates across every domain.

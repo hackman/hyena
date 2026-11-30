@@ -201,10 +201,16 @@ pre, code { font-family: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Conso
 .doc-side a { display: block; color: var(--muted); padding: 7px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; }
 .doc-side a:hover { color: var(--text); background: var(--panel); text-decoration: none; }
 .doc-side a.active { color: var(--accent-2); background: var(--panel); box-shadow: inset 3px 0 0 var(--accent); }
+.doc-side h4.toc-related { margin-top: 20px; }
+.doc-side a.toc-link { color: var(--accent); background: var(--panel); margin-bottom: 4px; }
+.doc-side a.toc-link::before { content: "\2192  "; }
+.doc-side a.toc-link:hover { color: var(--text); }
 .doc-content { min-width: 0; }
 .doc-content h1 { font-size: 34px; letter-spacing: -.5px; margin: 0 0 8px; }
-.doc-content h2 { font-size: 25px; margin: 38px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); scroll-margin-top: 80px; }
-.doc-content h3 { font-size: 19px; margin: 26px 0 10px; scroll-margin-top: 80px; }
+/* No scroll-margin-top here: html already sets scroll-padding-top:80px, and the
+   two would STACK (heading would land 160px down), desyncing the TOC highlight. */
+.doc-content h2 { font-size: 25px; margin: 38px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.doc-content h3 { font-size: 19px; margin: 26px 0 10px; }
 .doc-content h4 { font-size: 16px; margin: 20px 0 8px; color: var(--accent-2); }
 .doc-content p { color: #cdd7e1; }
 .doc-content ul, .doc-content ol { color: #cdd7e1; padding-left: 22px; }

@@ -1,0 +1,154 @@
+.TH HYENA.CONF 5 "November 2025" "hyena 1.0.1" "Hyena DMARC Reporting Suite"
+.SH NAME
+hyena.conf \- configuration file for the Hyena DMARC reporting suite
+.SH SYNOPSIS
+.B /etc/hyena/hyena.conf
+.SH DESCRIPTION
+.B hyena.conf
+is the shared configuration file read by all of the Hyena tools:
+.BR hyena-fetch (1)
+(the mailbox fetcher),
+.BR hyena-parse (1)
+(the report parser) and
+.I hyena-api
+(the JSON API, run as a CGI/FastCGI application behind a web server).
+.PP
+It is an INI-style text file. Lines of the form \fIkey = value\fR are grouped
+under \fI[section]\fR headers. Comments start with a semicolon
+.RB ( ; )
+and run to the end of the line. Section and key names are case-sensitive, and
+whitespace around the \fB=\fR is ignored.
+.PP
+The tools look for the file given with their \fB\-\-config\fR option, or the
+.B HYENA_CONFIG
+environment variable, otherwise \fI/etc/hyena/hyena.conf\fR.
+.SH SECTIONS
+.SS [general]
+.TP
+.B storage_dir
+Directory where fetched and extracted report files are written and later read
+by the parser. Packaged default: \fI/var/lib/hyena/reports\fR.
+.TP
+.B keep_archives
+.B 1
+to keep the original \fB.zip\fR/\fB.gz\fR archives after extraction,
+.B 0
+to delete them. Default \fB1\fR.
+.TP
+.B delete_after_fetch
+Global default for deleting a report e-mail from the server once its
+attachment(s) have been downloaded, extracted and stored:
+.B 0
+keep (default),
+.B 1
+delete. Can be overridden per mailbox.
+.SS [database]
+.TP
+.B driver
+Database backend:
+.BR sqlite " (default), " mysql " or " pgsql .
+.TP
+.B dbname
+For SQLite, the path to the database file (packaged default
+\fI/var/lib/hyena/hyena.db\fR). For MySQL/PgSQL, the database name.
+.TP
+.B host
+Database server host (MySQL/PgSQL). Default \fBlocalhost\fR.
+.TP
+.B port
+Database server port. Defaults: MySQL 3306, PgSQL 5432.
+.TP
+.B user
+Database user (MySQL/PgSQL).
+.TP
+.B password
+Database password (MySQL/PgSQL). Keep the file mode \fB0640\fR.
+.SS [mailbox:NAME]
+One section per mailbox to poll;
+.I NAME
+is an arbitrary label. Define as many as you need.
+.TP
+.B protocol
+.BR imap " or " pop3 .
+.TP
+.B host
+Mail server hostname.
+.TP
+.B port
+Server port. Defaults: 993 (IMAPS), 995 (POP3S).
+.TP
+.B username
+Mailbox login name.
+.TP
+.B password
+Mailbox password.
+.TP
+.B ssl
+.B 1
+to use SSL/TLS (recommended),
+.B 0
+for plaintext.
+.TP
+.B folder
+IMAP only: the folder to scan. Default \fBINBOX\fR.
+.TP
+.B subject_pattern
+Case-insensitive Perl regular expression matched against the \fBSubject\fR
+header to select report mails \(em DMARC aggregate, SMTP TLS (TLS-RPT) and
+ARF/XARF feedback reports.
+.TP
+.B delete_after_fetch
+Per-mailbox override of the \fB[general]\fR setting of the same name. Leave
+unset to use the global default.
+.SS [api]
+.TP
+.B auth_token
+Optional bearer token protecting the API. When set, clients must send
+\fBAuthorization: Bearer <token>\fR. Empty (default) disables authentication.
+.TP
+.B debug
+.B 1
+to log each API request to stderr (the web-server error log). Default
+.BR 0 ;
+leave it off behind fcgiwrap, which treats any CGI stderr output as an error.
+.SH NOTES
+Relative paths (for example \fI./data\fR) are resolved against the process
+working directory, which is fragile under fcgiwrap; the distribution packages
+ship a config with absolute \fI/var/lib/hyena\fR paths. Because the file holds
+mailbox and database credentials it should be mode \fB0640\fR, owned
+\fBroot:hyena\fR \(em the packages set this automatically.
+.SH EXAMPLES
+A minimal SQLite configuration with one IMAP mailbox:
+.PP
+.RS
+.nf
+[general]
+storage_dir = /var/lib/hyena/reports
+
+[database]
+driver = sqlite
+dbname = /var/lib/hyena/hyena.db
+
+[mailbox:primary]
+protocol = imap
+host     = imap.example.com
+port     = 993
+username = dmarc@example.com
+password = s3cret
+ssl      = 1
+folder   = INBOX
+subject_pattern = (dmarc|tls|report domain|Report-ID)
+
+[api]
+auth_token =
+.fi
+.RE
+.SH FILES
+.TP
+.B /etc/hyena/hyena.conf
+The configuration file installed by the distribution packages.
+.SH SEE ALSO
+.BR hyena-fetch (1),
+.BR hyena-parse (1)
+.SH AUTHOR
+Marian Marinov.

@@ -1,2 +1,3 @@
 debian/hyena-fetch.1
 debian/hyena-parse.1
+debian/hyena.conf.5

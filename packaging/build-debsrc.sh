@@ -7,13 +7,30 @@
 #
 # Builds a policy-compliant .deb (FHS layout, debhelper 13, 3.0 (quilt))
 # with dpkg-buildpackage and runs lintian.
-#   Usage: sh build-debsrc.sh [repo-root] [outdir]
-# Build-deps: build-essential debhelper devscripts dpkg-dev lintian
+#   Usage: sh build-debsrc.sh <repo-dir | git-URL> [outdir]
+#
+# The first argument may be a local checkout OR a git URL (it is cloned). Set
+# HYENA_REF to build a specific tag/branch, e.g.:
+#   HYENA_REF=1.0.1 sh build-debsrc.sh https://github.com/hackman/hyena.git
+# Build-deps: git build-essential debhelper devscripts dpkg-dev lintian
 # =====================================================================
 set -e
 
-SRCROOT="${1:-$(pwd)}"
+SRC_ARG="${1:-$(pwd)}"
 OUT="${2:-/tmp}"
+
+# A git URL is cloned to a temp checkout; anything else is used as-is.
+case "$SRC_ARG" in
+    *://*|git@*:*|*.git)
+        command -v git >/dev/null 2>&1 || (apt-get install -y -qq git >/dev/null 2>&1 || true)
+        SRCROOT="$(mktemp -d)/hyena"
+        echo "Cloning $SRC_ARG ${HYENA_REF:+(ref $HYENA_REF) }-> $SRCROOT"
+        git clone --depth 1 ${HYENA_REF:+--branch "$HYENA_REF"} "$SRC_ARG" "$SRCROOT"
+        ;;
+    *)
+        SRCROOT="$SRC_ARG"
+        ;;
+esac
 VER="$(cat "$SRCROOT/VERSION")"
 
 WORK="$(mktemp -d)"

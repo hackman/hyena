@@ -71,6 +71,7 @@ install -D -m 0644 packaging/fedora/apache-hyena.conf %{buildroot}%{_datadir}/%{
 # Man pages.
 install -D -m 0644 packaging/fedora/hyena-fetch.1 %{buildroot}%{_mandir}/man1/hyena-fetch.1
 install -D -m 0644 packaging/fedora/hyena-parse.1 %{buildroot}%{_mandir}/man1/hyena-parse.1
+install -D -m 0644 packaging/fedora/hyena.conf.5  %{buildroot}%{_mandir}/man5/hyena.conf.5
 
 # Config -> /etc/hyena/hyena.conf, absolute /var/lib paths.
 install -d %{buildroot}%{_sysconfdir}/%{name}
@@ -126,6 +127,7 @@ exit 0
 %{_bindir}/hyena-parse
 %{_mandir}/man1/hyena-fetch.1*
 %{_mandir}/man1/hyena-parse.1*
+%{_mandir}/man5/hyena.conf.5*
 %dir %{_libexecdir}/%{name}
 %{_libexecdir}/%{name}/hyena-api
 %{_libexecdir}/%{name}/hyena-bimi

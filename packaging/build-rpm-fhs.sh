@@ -6,13 +6,31 @@
 # Licensed under the GNU General Public License v2 - see the LICENSE file.
 #
 # Builds a policy-compliant SRPM + noarch RPM (FHS layout) and runs rpmlint.
-#   Usage: sh build-rpm-fhs.sh [repo-root] [spec] [outdir]
+#   Usage: sh build-rpm-fhs.sh <repo-dir | git-URL> [spec] [outdir]
+#
+# The first argument may be a local checkout OR a git URL (it is cloned). Set
+# HYENA_REF to build a specific tag/branch, e.g.:
+#   HYENA_REF=1.0.1 sh build-rpm-fhs.sh https://github.com/hackman/hyena.git
 # =====================================================================
 set -e
 
-SRCROOT="${1:-$(pwd)}"
-SPEC_IN="${2:-$SRCROOT/packaging/fedora/hyena.spec}"
+SRC_ARG="${1:-$(pwd)}"
+SPEC_ARG="${2:-}"
 OUT="${3:-/tmp}"
+
+# A git URL is cloned to a temp checkout; anything else is used as-is.
+case "$SRC_ARG" in
+    *://*|git@*:*|*.git)
+        command -v git >/dev/null 2>&1 || (yum -y install git >/dev/null 2>&1 || dnf -y install git >/dev/null 2>&1)
+        SRCROOT="$(mktemp -d)/hyena"
+        echo "Cloning $SRC_ARG ${HYENA_REF:+(ref $HYENA_REF) }-> $SRCROOT"
+        git clone --depth 1 ${HYENA_REF:+--branch "$HYENA_REF"} "$SRC_ARG" "$SRCROOT"
+        ;;
+    *)
+        SRCROOT="$SRC_ARG"
+        ;;
+esac
+SPEC_IN="${SPEC_ARG:-$SRCROOT/packaging/fedora/hyena.spec}"
 
 command -v rpmbuild >/dev/null 2>&1 || (yum -y install rpm-build >/dev/null 2>&1 || dnf -y install rpm-build >/dev/null 2>&1)
 command -v rpmlint  >/dev/null 2>&1 || (yum -y install rpmlint  >/dev/null 2>&1 || dnf -y install rpmlint  >/dev/null 2>&1)

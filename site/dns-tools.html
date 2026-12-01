@@ -133,7 +133,7 @@
 
     <!-- ===================== DKIM ===================== -->
     <section class="gen-card" id="sec-dkim" data-type="DKIM">
-      <h2>DKIM <span class="rfc">(RFC 6376)</span></h2>
+		<h2>DKIM <span class="rfc">(<a href="https://www.rfc-editor.org/rfc/rfc6376">RFC 6376</a>)</span></h2>
       <p class="hint">Public key published at <code>&lt;selector&gt;._domainkey.&lt;domain&gt;</code>; the matching private key signs your outbound mail.</p>
 
       <div class="warn-box">
@@ -195,7 +195,7 @@ openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pr
 
     <!-- ===================== DMARC ===================== -->
     <section class="gen-card" id="sec-dmarc" data-type="DMARC">
-      <h2>DMARC <span class="rfc">(RFC 7489)</span></h2>
+		<h2>DMARC <span class="rfc">(<a href="https://www.rfc-editor.org/rfc/rfc7489">RFC 7489</a>)</span></h2>
       <p class="hint">Policy &amp; reporting, published at <code>_dmarc.&lt;domain&gt;</code>. Aggregate reports (<code>rua</code>) are what Hyena ingests.</p>
 
       <div class="grid2">
@@ -274,7 +274,7 @@ openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pr
 
     <!-- ===================== TLS-RPT ===================== -->
     <section class="gen-card" id="sec-tls" data-type="TLS-RPT">
-      <h2>TLS-RPT <span class="rfc">(RFC 8460)</span></h2>
+		<h2>TLS-RPT <span class="rfc">(<a href="https://www.rfc-editor.org/rfc/rfc8460">RFC 8460</a>)</span></h2>
       <p class="hint">SMTP TLS reporting, published at <code>_smtp._tls.&lt;domain&gt;</code>. Hyena reads the <code>mailto:</code> reports.</p>
 
       <div class="grid2">
@@ -302,7 +302,7 @@ openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pr
 
     <!-- ===================== MTA-STS ===================== -->
     <section class="gen-card" id="sec-mta" data-type="MTA-STS">
-      <h2>MTA-STS <span class="rfc">(RFC 8461)</span></h2>
+		<h2>MTA-STS <span class="rfc">(<a href="https://www.rfc-editor.org/rfc/rfc8461">RFC 8461</a>)</span></h2>
       <p class="hint">Enforced TLS for inbound mail. Needs a DNS TXT record at <code>_mta-sts.&lt;domain&gt;</code> <em>and</em> a policy file served over HTTPS.</p>
 
       <div class="row">
@@ -359,7 +359,7 @@ openssl rsa -in dkim.private -pubout -outform der | openssl base64 -A</code></pr
 
     <!-- ===================== BIMI ===================== -->
     <section class="gen-card" id="sec-bimi" data-type="BIMI">
-      <h2>BIMI <span class="rfc">(draft-blank-ietf-bimi)</span></h2>
+		<h2>BIMI <span class="rfc">(<a href="https://datatracker.ietf.org/doc/draft-brand-indicators-for-message-identification/">draft-blank-ietf-bimi</a>)</span></h2>
       <p class="hint">Your brand logo, published at <code>&lt;selector&gt;._bimi.&lt;domain&gt;</code>.
         Requires <strong>enforced DMARC</strong> (p=quarantine/reject); Gmail &amp; Apple also need a VMC.</p>
 

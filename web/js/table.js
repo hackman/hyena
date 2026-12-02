@@ -11,6 +11,9 @@
     this.renderRow = renderRow;
     this.opts = opts || {};
     this.onRowClick = this.opts.onRowClick || null;
+    // ascFirst: a column's first click sorts ascending (default: numeric columns
+    // start descending).
+    this.ascFirst = this.opts.ascFirst || false;
     this.rows = [];
     this.sortKey = null;
     this.sortDir = 1;
@@ -28,7 +31,8 @@
           self.sortDir = -self.sortDir;
         } else {
           self.sortKey = key;
-          self.sortDir = (th.getAttribute('data-type') === 'num') ? -1 : 1;
+          self.sortDir = self.ascFirst ? 1
+            : ((th.getAttribute('data-type') === 'num') ? -1 : 1);
         }
         self._updateHeaderClasses();
         self._sortAndRender();

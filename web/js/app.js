@@ -755,6 +755,7 @@
         return;
       }
       openModal(renderReport(res.report, res.records || []));
+      wireRecordsTable(res.records || [], { showHeaderFrom: true });
     }).catch(function () {
       openModal('<div class="loading-box">Could not load report (API error).</div>');
     });
@@ -807,41 +808,60 @@
         ' messages &middot; ' + esc(state.from) + ' → ' + esc(state.to) + '</div>';
       html += recordsTableHtml(rows, { showReporter: true });
       openModal(html);
+      wireRecordsTable(rows, { showReporter: true });
     }).catch(function () {
       openModal('<div class="loading-box">Could not load details (API error).</div>');
     });
   }
 
-  // Shared records table renderer
+  // Shared records table renderer. Sortable columns carry data-key/data-type;
+  // the table is wired to a SortableTable by wireRecordsTable() after it is in
+  // the DOM (first click sorts ascending, second descending, with an arrow).
+  function recordsHeaderCells(opts) {
+    const c = [];
+    c.push('<th data-key="source_ip" data-type="str">Source IP</th>');
+    if (opts.showHeaderFrom) c.push('<th data-key="header_from" data-type="str">From domain</th>');
+    if (opts.showReporter) c.push('<th data-key="org_name" data-type="str">Reporter</th>' +
+      '<th data-key="date" data-type="str">Date</th>');
+    c.push('<th class="num" data-key="count" data-type="num">Count</th>' +
+      '<th>Disposition</th><th>Class</th>' +
+      '<th>DMARC</th><th>SPF (auth/align)</th><th>DKIM (auth/align)</th>' +
+      '<th data-key="spf_domain" data-type="str">SPF domain</th>' +
+      '<th data-key="dkim_domain" data-type="str">DKIM domain</th>');
+    return c.join('');
+  }
+
+  function renderRecordRow(r, opts) {
+    const dmarc = (String(r.spf_result).toLowerCase() === 'pass' ||
+                   String(r.dkim_result).toLowerCase() === 'pass');
+    let h = '<td><code>' + esc(r.source_ip) + '</code></td>';
+    if (opts.showHeaderFrom) h += '<td>' + esc(r.header_from) + '</td>';
+    if (opts.showReporter) h += '<td>' + esc(r.org_name) + '</td><td>' + esc(r.date) + '</td>';
+    h += '<td class="num">' + Number(r.count || 0).toLocaleString() + '</td>' +
+      '<td>' + esc(r.disposition || 'none') + '</td>' +
+      '<td>' + classBadge(r.classification) + '</td>' +
+      '<td>' + (dmarc ? '<span class="badge pass">pass</span>' : '<span class="badge fail">fail</span>') + '</td>' +
+      '<td>' + authBadge(r.spf_auth) + ' / ' + authBadge(r.spf_result) + '</td>' +
+      '<td>' + authBadge(r.dkim_auth) + ' / ' + authBadge(r.dkim_result) + '</td>' +
+      '<td>' + esc(r.spf_domain || '–') + '</td>' +
+      '<td>' + esc(r.dkim_domain || '–') + '</td>';
+    return h;
+  }
+
   function recordsTableHtml(records, opts) {
     opts = opts || {};
     if (!records.length) return '<div class="loading-box">No records.</div>';
-    const cols = [];
-    cols.push('<th>Source IP</th>');
-    if (opts.showHeaderFrom) cols.push('<th>From domain</th>');
-    if (opts.showReporter) cols.push('<th>Reporter</th><th>Date</th>');
-    cols.push('<th class="num">Count</th><th>Disposition</th><th>Class</th>' +
-      '<th>DMARC</th><th>SPF (auth/align)</th><th>DKIM (auth/align)</th>' +
-      '<th>SPF domain</th><th>DKIM domain</th>');
-    let h = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      cols.join('') + '</tr></thead><tbody>';
-    for (const r of records) {
-      const dmarc = (String(r.spf_result).toLowerCase() === 'pass' ||
-                     String(r.dkim_result).toLowerCase() === 'pass');
-      h += '<tr><td><code>' + esc(r.source_ip) + '</code></td>';
-      if (opts.showHeaderFrom) h += '<td>' + esc(r.header_from) + '</td>';
-      if (opts.showReporter) h += '<td>' + esc(r.org_name) + '</td><td>' + esc(r.date) + '</td>';
-      h += '<td class="num">' + Number(r.count || 0).toLocaleString() + '</td>' +
-        '<td>' + esc(r.disposition || 'none') + '</td>' +
-        '<td>' + classBadge(r.classification) + '</td>' +
-        '<td>' + (dmarc ? '<span class="badge pass">pass</span>' : '<span class="badge fail">fail</span>') + '</td>' +
-        '<td>' + authBadge(r.spf_auth) + ' / ' + authBadge(r.spf_result) + '</td>' +
-        '<td>' + authBadge(r.dkim_auth) + ' / ' + authBadge(r.dkim_result) + '</td>' +
-        '<td>' + esc(r.spf_domain || '–') + '</td>' +
-        '<td>' + esc(r.dkim_domain || '–') + '</td></tr>';
-    }
-    h += '</tbody></table></div>';
-    return h;
+    return '<div class="table-wrap"><table class="data" id="recordsTable"><thead><tr>' +
+      recordsHeaderCells(opts) + '</tr></thead><tbody></tbody></table></div>';
+  }
+
+  // Attach sorting once the table is in the DOM (call right after openModal).
+  function wireRecordsTable(records, opts) {
+    const el = document.getElementById('recordsTable');
+    if (!el || !records || !records.length) return;
+    const t = new SortableTable(el, function (r) { return renderRecordRow(r, opts || {}); },
+      { ascFirst: true });
+    t.setData(records);
   }
 
   // -------------------------------------------- forensic report (modal)

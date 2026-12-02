@@ -66,6 +66,9 @@ die "Config not found: $config_file\n(Did you copy config/hyena.conf.example?)\n
 
 my $cfg = Hyena::Config->new($config_file);
 my $storage = $cfg->get('general', 'storage_dir') || './data/reports';
+# Launder the operator-configured storage path: taint mode blocks mkdir()/open()
+# on tainted paths, and config values are tainted. (Operator-trusted input.)
+($storage) = ($storage =~ m{\A(.+)\z}s);
 my $keep_archives = $cfg->get('general', 'keep_archives');
 $keep_archives = 1 unless defined $keep_archives;
 # Global default for deleting mail from the server after a complete fetch.
@@ -165,6 +168,8 @@ sub state_path {
     my $dir = File::Spec->catdir($base, '.state');
     make_path($dir) unless -d $dir;
     (my $safe = $name) =~ s/[^\w.-]/_/g;
+    ($safe) = ($safe =~ m{\A(.+)\z});   # launder for open() under -T
+    $safe = 'mailbox' unless defined $safe && $safe ne '';
     return File::Spec->catfile($dir, "$safe.json");
 }
 
@@ -194,6 +199,11 @@ sub process_message {
     my ($raw, $mbname, $base, $keep) = @_;
     my $attachments = Hyena::Attachment::extract_attachments($raw);
     my $saved = 0;
+
+    # Sanitise + launder the mailbox name - it becomes a path component.
+    $mbname = 'mailbox' unless defined $mbname && $mbname ne '';
+    $mbname =~ s/[^\w.\-]/_/g;
+    ($mbname) = ($mbname =~ m{\A(.+)\z});
 
     # organise by date folder for a clean structure
     my $datedir = strftime('%Y-%m-%d', localtime);
@@ -249,6 +259,10 @@ sub unique_path {
     $name =~ s/[^\w.\-]+/_/g;        # keep only word chars, dot, dash
     $name =~ s/^\.+//;               # no leading dots (hidden / traversal)
     $name = 'report' if $name eq '';
+    # Launder: the charset is already restricted above, so this is safe. Perl
+    # taint only clears via a regexp capture (needed for open() under -T).
+    ($name) = ($name =~ m{\A([\w.\-]+)\z});
+    $name = 'report' unless defined $name && $name ne '';
     my $path = File::Spec->catfile($dir, $name);
     return $path unless -e $path;
     my ($stem, $ext) = $name =~ /^(.*?)(\.[^.]+)?$/;
